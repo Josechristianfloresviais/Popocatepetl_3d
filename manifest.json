@@ -1,0 +1,25 @@
+{
+  "name": "Popocatépetl Live v3.2",
+  "short_name": "PopoLive",
+  "description": "Simulador 3D y navegación A* del Popocatépetl con fecha automática (Open-Meteo + reportes.json) y modo Escritorio/Teléfono.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111e",
+  "theme_color": "#07111e",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
