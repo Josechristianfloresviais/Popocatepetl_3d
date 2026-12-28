@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Popocatépetl Live v3.3 — Actualizador diario de reportes (Open-Meteo + NOAA VAAC).
+Popocatépetl Live v4.0 — Actualizador diario de reportes (Open-Meteo + NOAA VAAC).
 
 Características:
 - Preserva íntegramente el historial existente en data/reportes.json.
@@ -23,7 +23,7 @@ from pathlib import Path
 LAT = 19.0231
 LON = -98.6228
 DEFAULT_JSON = Path(__file__).resolve().parent.parent / "data" / "reportes.json"
-USER_AGENT = "PopocatepetlLive-v3.3/1.0 (+https://github.com/)"
+USER_AGENT = "PopocatepetlLive-v4.0/1.0 (+https://github.com/)"
 
 COMPASS_16 = [
     "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
@@ -149,7 +149,7 @@ def load_store(path: Path) -> dict:
     return {
         "volcan": "Popocatépetl",
         "coordenadas": {"lat": LAT, "lon": LON, "elev_m": 5426},
-        "schema_version": "3.3",
+        "schema_version": "4.0",
         "actualizado_utc": "",
         "reportes": [],
     }
