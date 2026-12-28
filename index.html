@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1311" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Popo Live 5.0" />
+  <title>Popocatépetl Live v5.0 — Física 2-Capas, Gases D8 y Supervivencia</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="shortcut icon" href="./favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #0f1311;
+      --surface: rgba(18, 23, 20, 0.90);
+      --surface-solid: #141a17;
+      --surface-2: rgba(29, 36, 32, 0.92);
+      --border: rgba(216, 207, 194, 0.14);
+      --border-strong: rgba(216, 207, 194, 0.28);
+      --text: #efe9df;
+      --muted: #b6ad9f;
+      --olive: #6b7f52;
+      --olive-light: #8ea66e;
+      --orange: #e86c2c;
+      --orange-soft: rgba(232, 108, 44, 0.18);
+      --emerald: #10b981;
+      --cyan: #22d3ee;
+      --yellow: #facc15;
+      --purple: #a855f7;
+      --red: #ef4444;
+      --radius: 12px;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 13px; line-height: 1.38;
+    }
+
+    #viewport, #fallback2d {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      touch-action: none;
+    }
+    #fallback2d { display: none; background: #0c100e; }
+
+    /* Top Status Bar */
+    .topbar {
+      position: fixed; top: calc(8px + var(--sat)); left: calc(10px + var(--sal)); right: calc(10px + var(--sar));
+      z-index: 30; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .brand-pill {
+      display: flex; align-items: center; gap: 7px;
+      background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px; padding: 4px 10px 4px 5px; white-space: nowrap;
+    }
+    .brand-icon {
+      width: 24px; height: 24px; border-radius: 6px; object-fit: cover;
+      border: 1px solid rgba(162, 174, 138, 0.5); flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 12.5px; letter-spacing: 0.2px; }
+    .ver-tag {
+      font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+      background: var(--orange-soft); color: #ffb287; border: 1px solid rgba(232,108,44,0.45);
+    }
+
+    .status-strip {
+      display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none;
+      max-width: 100%;
+    }
+    .status-strip::-webkit-scrollbar { display: none; }
+    .kpi-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px; padding: 4px 9px; font-size: 11px; white-space: nowrap; color: var(--muted);
+    }
+    .kpi-pill strong { color: var(--text); font-weight: 600; }
+    .semaforo-pill { font-weight: 700; color: #111; border: none; }
+    .semaforo-verde { background: #22c55e; }
+    .semaforo-amarillo { background: #facc15; }
+    .semaforo-rojo { background: #ef4444; color: #fff; }
+
+    .topbar-spacer { flex: 1; }
+    .icon-btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s;
+    }
+    .icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+    .icon-btn.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+    /* Real Compass & Wind Vane Widget */
+    .compass-hud {
+      position: fixed; top: calc(54px + var(--sat)); left: calc(10px + var(--sal));
+      z-index: 26; width: 66px; height: 66px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 50%; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45); cursor: pointer;
+    }
+    body.mode-desktop .compass-hud { left: calc(366px + var(--sal)); }
+    body.mode-desktop.panel-collapsed .compass-hud { left: calc(10px + var(--sal)); }
+    .compass-hud svg { width: 58px; height: 58px; }
+    .compass-deg {
+      position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%);
+      font-size: 9.5px; font-weight: 700; color: var(--text);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 1px 6px; white-space: nowrap;
+    }
+
+    /* Quick Time Slider Bar (Day vs Night) */
+    .time-bar {
+      position: fixed; bottom: calc(10px + var(--sab)); left: 50%; transform: translateX(-50%);
+      z-index: 23; display: flex; align-items: center; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-radius: 999px; padding: 5px 12px; width: min(410px, calc(100vw - 24px));
+    }
+    body.mode-mobile .time-bar {
+      bottom: calc(50px + var(--sab));
+      padding: 4px 10px;
+    }
+    body.mode-mobile:not(.panel-collapsed) .time-bar { display: none; }
+    .time-bar input[type="range"] { flex: 1; height: 16px; }
+    .time-badge {
+      font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+      white-space: nowrap; color: #ffb287;
+    }
+    .play-btn {
+      width: 24px; height: 24px; border-radius: 50%; border: none;
+      background: var(--orange); color: #fff; font-size: 10px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Control Panel */
+    .panel {
+      position: fixed; z-index: 25;
+      background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: transform .25s ease, opacity .2s ease;
+    }
+    body.mode-desktop .panel {
+      top: calc(52px + var(--sat)); left: calc(10px + var(--sal)); bottom: calc(10px + var(--sab));
+      width: 348px; border-radius: var(--radius);
+    }
+    body.mode-desktop.panel-collapsed .panel {
+      transform: translateX(calc(-100% - 16px)); opacity: 0; pointer-events: none;
+    }
+    body.mode-mobile .panel {
+      left: 0; right: 0; bottom: 0; max-height: 64dvh;
+      border-radius: 18px 18px 0 0; border-bottom: none;
+      padding-bottom: var(--sab);
+    }
+    body.mode-mobile.panel-collapsed .panel {
+      transform: translateY(calc(100% - 42px - var(--sab)));
+    }
+    .sheet-handle {
+      display: none; justify-content: center; align-items: center; gap: 8px;
+      padding: 8px 14px 5px; cursor: pointer; flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    body.mode-mobile .sheet-handle { display: flex; }
+    .sheet-bar { width: 38px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.28); }
+    .sheet-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* Tabs */
+    .tabs {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+      background: rgba(0,0,0,0.22);
+    }
+    .tab-btn {
+      appearance: none; background: transparent; border: none; color: var(--muted);
+      padding: 9px 2px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+      border-bottom: 2px solid transparent; transition: color .15s, border-color .15s;
+      white-space: nowrap;
+    }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--orange); background: rgba(232,108,44,0.09); }
+
+    .panel-body {
+      padding: 11px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 9px; }
+    .tab-pane.active { display: flex; }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(255,255,255,0.035); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .card-title {
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.55px;
+      color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .ctrl-row { display: flex; flex-direction: column; gap: 3px; }
+    .ctrl-label { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text); }
+    .ctrl-label span:last-child { color: #ffb287; font-weight: 600; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--orange); height: 18px; cursor: pointer; margin: 0; }
+    select, input[type="number"], input[type="text"], input[type="date"], textarea {
+      width: 100%; background: #101512; color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 7px;
+      padding: 6px 8px; font-size: 12px; font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 54px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; min-width: 72px; padding: 7px 8px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+      font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
+      transition: background .15s, border-color .15s, transform .08s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .btn-olive { background: var(--olive); border-color: var(--olive-light); color: #fff; }
+    .btn-emerald { background: rgba(16,185,129,0.2); border-color: var(--emerald); color: #a7f3d0; }
+    .btn-yellow { background: rgba(250,204,21,0.16); border-color: var(--yellow); color: #fef08a; }
+    .btn-purple { background: rgba(168,85,247,0.2); border-color: var(--purple); color: #e9d5ff; }
+    .btn-danger { background: rgba(239,68,68,0.2); border-color: var(--red); color: #fecaca; }
+    .btn.seg-active { background: var(--orange); border-color: #ffb287; color: #fff; }
+
+    .check-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; cursor: pointer; gap: 8px;
+    }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--orange); cursor: pointer; }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .metric {
+      background: rgba(0,0,0,0.26); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px;
+    }
+    .metric .m-k { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .metric .m-v { font-size: 12.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(250,204,21,0.55); border-radius: 9px;
+      background: rgba(250,204,21,0.06); padding: 10px; text-align: center;
+      color: #fef08a; font-size: 11px; cursor: pointer;
+    }
+    .dropzone.dragover { background: rgba(250,204,21,0.18); }
+
+    /* Floating Route Summary Card (Desktop bottom-right) */
+    .route-hud {
+      position: fixed; right: calc(10px + var(--sar)); bottom: calc(10px + var(--sab));
+      z-index: 22; width: 310px; max-width: calc(100vw - 20px);
+      background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-radius: var(--radius); padding: 9px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    body.mode-mobile .route-hud { display: none; }
+
+    /* Floating Quick Click Tools */
+    .click-bar {
+      position: fixed; top: calc(52px + var(--sat)); right: calc(10px + var(--sar));
+      z-index: 24; display: flex; flex-direction: column; gap: 5px;
+    }
+    .fab-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 10px; padding: 6px 9px; font-size: 11px; font-weight: 600;
+      cursor: pointer; text-align: left; display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    .fab-btn.active { background: var(--orange); border-color: #ffb287; color: #fff; }
+    body.mode-mobile .click-bar { top: calc(50px + var(--sat)); right: calc(8px + var(--sar)); }
+    body.mode-mobile .fab-btn span.lbl { display: none; }
+    body.mode-mobile .fab-btn { padding: 8px; justify-content: center; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; color: var(--muted); }
+    .leg-item { display: inline-flex; align-items: center; gap: 4px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    #toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(58px + var(--sab)); z-index: 60;
+      background: #17201b; border: 1px solid var(--olive-light); color: var(--text);
+      padding: 8px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+      transition: opacity .22s ease; max-width: 90vw; text-align: center;
+    }
+    #toast.show { opacity: 1; }
+
+    .disclaimer {
+      font-size: 10px; color: var(--muted); background: rgba(232,108,44,0.08);
+      border: 1px solid rgba(232,108,44,0.28); border-radius: 8px; padding: 7px 8px;
+    }
+    .svg-box { width: 100%; height: auto; display: block; background: rgba(0,0,0,0.25); border-radius: 7px; border: 1px solid var(--border); }
+    .badge-inline {
+      font-size: 9.5px; padding: 1px 6px; border-radius: 999px; font-weight: 600;
+      background: rgba(107,127,82,0.28); color: #dce8c8; border: 1px solid rgba(142,166,110,0.4);
+    }
+    .sos-preview {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; background: #0c100e; border: 1px solid var(--red);
+      color: #fecaca; border-radius: 8px; padding: 8px; white-space: pre-wrap; word-break: break-word;
+    }
+    .log-list {
+      max-height: 115px; overflow-y: auto; font-size: 10px; color: var(--muted);
+      background: rgba(0,0,0,0.25); border: 1px solid var(--border); border-radius: 7px; padding: 5px 7px;
+      font-family: ui-monospace, monospace;
+    }
+    .hidden { display: none !important; }
+    .subtle-note { font-size: 10.5px; color: var(--muted); }
+    @media (max-width: 640px) { .kpi-pill.hide-xs { display: none; } }
+
+    /* Ultra-Low-Power 2D Survival Mode */
+    body.mode-survival #viewport { display: none !important; }
+    body.mode-survival #fallback2d { display: block !important; }
+    body.mode-survival .compass-hud { border-color: var(--emerald); }
+  </style>
+</head>
+<body class="mode-desktop">
+  <canvas id="viewport"></canvas>
+  <canvas id="fallback2d"></canvas>
+
+  <!-- Top Status Bar -->
+  <header class="topbar">
+    <div class="brand-pill">
+      <img src="./icon-192.png" class="brand-icon" alt="Popo Live" onerror="this.style.display='none'" />
+      <span class="brand-title">Popocatépetl Live</span>
+      <span class="ver-tag">v5.0</span>
+    </div>
+    <div class="status-strip">
+      <span id="hudSemaforo" class="kpi-pill semaforo-pill semaforo-amarillo">Amarillo F2</span>
+      <span class="kpi-pill">🕐 <strong id="hudHour">12:00</strong></span>
+      <span class="kpi-pill">💨 <strong id="hudWind">28 km/h NE</strong></span>
+      <span class="kpi-pill hide-xs">☁️ H <strong id="hudH">1.2 km</strong></span>
+      <span class="kpi-pill hide-xs">🧪 <strong id="hudGas">SO₂</strong></span>
+      <span class="kpi-pill hide-xs">⚡ MER <strong id="hudMer">—</strong></span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <button id="btnSurvival2D" class="icon-btn" title="Modo supervivencia ultra-ahorro 2D">🔋 2D</button>
+    <button id="btnTogglePanel" class="icon-btn" title="Mostrar u ocultar panel">☰ Panel</button>
+    <button id="btnModeSwitch" class="icon-btn" title="Alternar modo PC / Móvil">💻 PC</button>
+  </header>
+
+  <!-- Real Compass + Wind Vane Widget -->
+  <div class="compass-hud" id="compassHud" title="Toca para activar brújula del dispositivo (giroscopio)">
+    <svg viewBox="0 0 60 60">
+      <circle cx="30" cy="30" r="27" fill="none" stroke="rgba(216,207,194,0.22)" stroke-width="1"/>
+      <g id="compassRoseGroup">
+        <text x="30" y="10" text-anchor="middle" font-size="8" font-weight="700" fill="#ef4444">N</text>
+        <text x="30" y="54" text-anchor="middle" font-size="7" fill="#b6ad9f">S</text>
+        <text x="51" y="32.5" text-anchor="middle" font-size="7" fill="#b6ad9f">E</text>
+        <text x="9" y="32.5" text-anchor="middle" font-size="7" fill="#b6ad9f">O</text>
+        <polygon points="30,13 33,30 30,27 27,30" fill="#ef4444"/>
+        <polygon points="30,47 33,30 30,33 27,30" fill="#b6ad9f"/>
+      </g>
+      <g id="windVaneGroup">
+        <line x1="30" y1="30" x2="30" y2="12" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round"/>
+        <polygon points="30,8 34,15 26,15" fill="#22d3ee"/>
+      </g>
+      <circle cx="30" cy="30" r="2.6" fill="#efe9df"/>
+    </svg>
+    <div class="compass-deg" id="compassDegLbl">N 0°</div>
+  </div>
+
+  <!-- Day vs Night Quick Time Slider -->
+  <div class="time-bar">
+    <button class="play-btn" id="btnPlayHour" title="Reproducir ciclo Día/Noche">▶</button>
+    <span class="time-badge" id="timeBarLbl">12:00 DÍA</span>
+    <input type="range" id="rngHourQuick" min="0" max="23" step="1" value="12" />
+    <span class="subtle-note" id="timeBarPG">PG-D</span>
+  </div>
+
+  <!-- Quick 3D Interaction Toolbar -->
+  <aside class="click-bar" aria-label="Herramientas sobre el terreno">
+    <button class="fab-btn active" data-tool="orbit" title="Mover cámara 3D">✋ <span class="lbl">Mover</span></button>
+    <button class="fab-btn" data-tool="origin" title="Fijar origen tocando el mapa">🟢 <span class="lbl">Origen</span></button>
+    <button class="fab-btn" data-tool="dest" title="Fijar destino tocando el mapa">🟠 <span class="lbl">Destino</span></button>
+    <button class="fab-btn" data-tool="block" title="Añadir bloqueo intransitable">⛔ <span class="lbl">Bloquear</span></button>
+    <button class="fab-btn" data-tool="unblock" title="Borrar bloqueo tocando cerca">🧹 <span class="lbl">Limpiar</span></button>
+    <button class="fab-btn" id="btnResetCam" title="Centrar vista en el cráter">🎯 <span class="lbl">Centrar</span></button>
+  </aside>
+
+  <!-- Main Sidebar / Bottom Sheet -->
+  <section class="panel" id="mainPanel">
+    <div class="sheet-handle" id="sheetHandle">
+      <div class="sheet-bar"></div>
+      <span class="sheet-label" id="sheetHandleLabel">Controles, gases D8 y rutas</span>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="reporte">Reporte</button>
+      <button class="tab-btn" data-tab="fisica">Gases/D8</button>
+      <button class="tab-btn" data-tab="rutas">Rutas A*</button>
+      <button class="tab-btn" data-tab="mapa">Mapa</button>
+      <button class="tab-btn" data-tab="sos">SOS</button>
+    </nav>
+
+    <div class="panel-body">
+      <!-- TAB 1: REPORTE Y CLIMA MULTI-CAPA -->
+      <div class="tab-pane active" id="tab-reporte">
+        <div class="card">
+          <div class="card-title">
+            <span>Escenarios rápidos de columna</span>
+            <span class="badge-inline" id="scenarioTag">Medio</span>
+          </div>
+          <div class="grid-3">
+            <button class="btn" id="btnScenLow">Bajo<br/><span style="font-size:9px;opacity:.8;">0.35 km</span></button>
+            <button class="btn seg-active" id="btnScenMed">Medio<br/><span style="font-size:9px;opacity:.8;">1.5 km</span></button>
+            <button class="btn" id="btnScenHigh">Alto<br/><span style="font-size:9px;opacity:.8;">5.5 km</span></button>
+          </div>
+          <div class="subtle-note">Combínalo con el slider horario inferior (00:00–23:59) para comparar <strong>Día (anabático)</strong> vs. <strong>Noche (katabático por barrancas)</strong>.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Reporte diario (data/reportes.json)</span>
+            <span class="badge-inline" id="repCalidad">—</span>
+          </div>
+          <select id="selReportDate"></select>
+          <div class="metric-grid">
+            <div class="metric"><div class="m-k">Altura H</div><div class="m-v" id="repH">—</div></div>
+            <div class="metric"><div class="m-k">Flujo SO₂</div><div class="m-v" id="repSO2">—</div></div>
+            <div class="metric"><div class="m-k">Exhalaciones</div><div class="m-v" id="repExh">—</div></div>
+            <div class="metric"><div class="m-k">Tremor</div><div class="m-v" id="repTremor">—</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnApplyReport">Aplicar reporte</button>
+            <button class="btn btn-olive" id="btnFetchMeteo">Viento 4 capas</button>
+          </div>
+          <div class="subtle-note" id="meteoStatus">Open-Meteo: 10 m, 700 hPa, 600 hPa y 500 hPa (hora exacta).</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Registro manual local</span></div>
+          <div class="grid-2">
+            <div><label class="subtle-note">Fecha</label><input type="date" id="manDate" /></div>
+            <div>
+              <label class="subtle-note">Semáforo</label>
+              <select id="manAlerta">
+                <option>Verde Fase 1</option>
+                <option>Verde Fase 2</option>
+                <option selected>Amarillo Fase 2</option>
+                <option>Amarillo Fase 3</option>
+                <option>Rojo Fase 1</option>
+                <option>Rojo Fase 2</option>
+              </select>
+            </div>
+            <div><label class="subtle-note">H (km)</label><input type="number" step="0.1" min="0.2" max="15" id="manH" value="1.5" /></div>
+            <div><label class="subtle-note">SO₂ (t/día)</label><input type="number" step="100" min="0" max="60000" id="manSO2" value="3200" /></div>
+          </div>
+          <button class="btn" id="btnSaveManualReport">Guardar y aplicar</button>
+        </div>
+
+        <div class="disclaimer">
+          <strong>Aviso académico:</strong> Modelo experimental de dos capas. En emergencia sigue siempre a <strong>CENAPRED</strong> y <strong>Protección Civil</strong>.
+        </div>
+      </div>
+
+      <!-- TAB 2: FÍSICA 2-CAPAS, GASES PESADOS Y DRENAJE D8 -->
+      <div class="tab-pane" id="tab-fisica">
+        <div class="card">
+          <div class="card-title"><span>Gas activo en capa rasante</span><span class="badge-inline" id="gasDensityBadge">2.2× aire</span></div>
+          <div class="grid-2">
+            <button class="btn seg-active" data-gas="SO2">SO₂ (64.1 g/mol)</button>
+            <button class="btn" data-gas="CO2">CO₂ (44.0 g/mol)</button>
+            <button class="btn" data-gas="H2S">H₂S (34.1 g/mol)</button>
+            <button class="btn" data-gas="HCl">HCl (36.5 g/mol)</button>
+          </div>
+          <div class="subtle-note" id="gasRiskNote">SO₂: irritación bronquial/ocular; en neblina forma aerosol de H₂SO₄.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Columna, Viento y Ciclo Solar</span><span class="badge-inline" id="windSourceTag">Manual</span></div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Hora solar (Día vs. Noche)</span><span id="lblHour">12:00 (PG-D)</span></div>
+            <input type="range" id="rngHour" min="0" max="23" step="1" value="12" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Altura columna H</span><span id="lblH">1.5 km</span></div>
+            <input type="range" id="rngH" min="0.2" max="12" step="0.1" value="1.5" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Flujo SO₂ base</span><span id="lblSO2">3200 t/d</span></div>
+            <input type="range" id="rngSO2" min="100" max="25000" step="100" value="3200" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Viento 500 hPa (altura)</span><span id="lblWindSpd">28 km/h</span></div>
+            <input type="range" id="rngWindSpd" min="2" max="120" step="1" value="28" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Dirección HACIA donde sopla</span><span id="lblWindDir">45° (NE)</span></div>
+            <input type="range" id="rngWindDir" min="0" max="359" step="1" value="45" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Viento 10 m (superficie)</span><span id="lblWind10m">8 km/h</span></div>
+            <input type="range" id="rngWind10m" min="1" max="50" step="1" value="8" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Lluvia (lahares / lavado HCl)</span><span id="lblRain">0.0 mm/h</span></div>
+            <input type="range" id="rngRain" min="0" max="50" step="0.5" value="0" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Mastin · Suzuki · Ganser · Hidrología D8</span></div>
+          <div class="metric-grid">
+            <div class="metric"><div class="m-k">MER (kg/s)</div><div class="m-v" id="physMer">—</div></div>
+            <div class="metric"><div class="m-k">VEI est.</div><div class="m-v" id="physVei">—</div></div>
+            <div class="metric"><div class="m-k">Pozas gas (sink)</div><div class="m-v" id="physSinks">—</div></div>
+            <div class="metric"><div class="m-k">Drenaje katabático</div><div class="m-v" id="physGravW">—</div></div>
+          </div>
+          <svg id="svgSuzuki" class="svg-box" viewBox="0 0 280 76"></svg>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Umbrales de bloqueo duro (A*)</span></div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Umbral ceniza</span><span id="lblThrAsh">50 g/m²</span></div>
+            <input type="range" id="rngThrAsh" min="5" max="1000" step="5" value="50" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Umbral SO₂ letal/alto</span><span id="lblThrSO2">2.0 ppm</span></div>
+            <input type="range" id="rngThrSO2" min="0.2" max="20" step="0.2" value="2.0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Umbral CO₂ trampa</span><span id="lblThrCO2">5000 ppm</span></div>
+            <input type="range" id="rngThrCO2" min="1000" max="30000" step="500" value="5000" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Umbral lahar D8</span><span id="lblThrLahar">0.35</span></div>
+            <input type="range" id="rngThrLahar" min="0.1" max="0.95" step="0.05" value="0.35" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Anillo exclusión cráter</span><span id="lblExcl">12.0 km</span></div>
+            <input type="range" id="rngExcl" min="2" max="20" step="0.5" value="12" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: RUTAS A* CON BLOQUEOS DUROS -->
+      <div class="tab-pane" id="tab-rutas">
+        <div class="card">
+          <div class="card-title"><span>Modo de ruteo A* (lomos TPI &gt; 0)</span><span class="badge-inline" id="routeStatus">—</span></div>
+          <div class="grid-3">
+            <button class="btn" id="btnModeAsc">Subida</button>
+            <button class="btn seg-active" id="btnModeDesc">Bajada</button>
+            <button class="btn btn-danger" id="btnModeEscape">Escape cráter</button>
+          </div>
+          <div class="ctrl-row">
+            <label for="selOrigin" class="subtle-note">Origen</label>
+            <select id="selOrigin"></select>
+          </div>
+          <div class="ctrl-row">
+            <label for="selDest" class="subtle-note">Destino</label>
+            <select id="selDest"></select>
+          </div>
+          <label class="check-row">
+            <span>Bloqueos duros estrictos (no cruza gas/lahar)</span>
+            <input type="checkbox" id="chkHardBlock" checked />
+          </label>
+          <div class="btn-row">
+            <button class="btn btn-olive" id="btnUseGPS">📍 Mi GPS</button>
+            <button class="btn" id="btnSwapRoute">⇅ Invertir</button>
+            <button class="btn btn-primary" id="btnRecalcRoute">Recalcular</button>
+          </div>
+          <div class="metric-grid">
+            <div class="metric"><div class="m-k">Distancia</div><div class="m-v" id="rtDist">—</div></div>
+            <div class="metric"><div class="m-k">Tiempo Tobler</div><div class="m-v" id="rtTime">—</div></div>
+            <div class="metric"><div class="m-k">Desnivel + / -</div><div class="m-v" id="rtGain">—</div></div>
+            <div class="metric"><div class="m-k">Seguridad</div><div class="m-v" id="rtSafe">—</div></div>
+          </div>
+          <svg id="svgProfile" class="svg-box" viewBox="0 0 280 86"></svg>
+          <div class="subtle-note" id="rtCompare">—</div>
+          <div class="btn-row">
+            <button class="btn btn-emerald" id="btnExportGPX">Exportar .GPX</button>
+            <button class="btn btn-emerald" id="btnExportKML">Exportar .KML</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Importar ruta Wikiloc (.GPX / .KML)</span></div>
+          <div class="dropzone" id="gpxDropzone">
+            Toca o arrastra un archivo <strong>.gpx</strong> o <strong>.kml</strong> (amarillo en 3D)
+            <input type="file" id="gpxFileInput" accept=".gpx,.kml" class="hidden" />
+          </div>
+          <div id="gpxInfo" class="subtle-note">Ninguna ruta cargada.</div>
+          <div class="btn-row hidden" id="gpxActions">
+            <button class="btn btn-yellow" id="btnSnapGpx">Usar inicio/fin</button>
+            <button class="btn btn-danger" id="btnClearGpx">Limpiar</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Bloqueos manuales</span><span id="blockCount" class="badge-inline">0</span></div>
+          <button class="btn btn-danger" id="btnClearBlocks">Borrar todos los bloqueos</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: MAPA, DEM Y CAPAS -->
+      <div class="tab-pane" id="tab-mapa">
+        <div class="card">
+          <div class="card-title"><span>Mapa base y DEM Terrarium</span></div>
+          <div class="ctrl-row">
+            <label for="selBasemap" class="subtle-note">Proveedor</label>
+            <select id="selBasemap">
+              <option value="esri" selected>Esri World Imagery (HD)</option>
+              <option value="google_sat">Google Satélite</option>
+              <option value="otm">OpenTopoMap (curvas)</option>
+              <option value="relief">Relieve / TPI (Offline)</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <label for="selZoom" class="subtle-note">Resolución tiles</label>
+            <select id="selZoom">
+              <option value="10">z=10 — Rápido (6 tiles)</option>
+              <option value="11" selected>z=11 — Estándar (16 tiles)</option>
+              <option value="12">z=12 — HD (42 tiles)</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Exageración vertical</span><span id="lblExag">1.6×</span></div>
+            <input type="range" id="rngExag" min="1.0" max="3.0" step="0.1" value="1.6" />
+          </div>
+          <button class="btn btn-primary" id="btnReloadTiles">Descargar / Actualizar tiles</button>
+          <div class="subtle-note" id="tileProgress">Listo.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Capas visibles</span></div>
+          <label class="check-row"><span>Ceniza acumulada (naranja)</span><input type="checkbox" id="chkAsh" checked /></label>
+          <label class="check-row"><span>Gas rasante activo (Capa 2 D8)</span><input type="checkbox" id="chkSO2" checked /></label>
+          <label class="check-row"><span>Pluma partículas suaves 3D</span><input type="checkbox" id="chkPlume3D" checked /></label>
+          <label class="check-row"><span>Corredores lahar D8 (cian)</span><input type="checkbox" id="chkLahar" checked /></label>
+          <label class="check-row"><span>Anillo exclusión 3D continuo (rojo)</span><input type="checkbox" id="chkExcl" checked /></label>
+          <label class="check-row"><span>Rutas A* (verde / punteada)</span><input type="checkbox" id="chkRoutes" checked /></label>
+          <label class="check-row"><span>Wikiloc GPX/KML (amarillo)</span><input type="checkbox" id="chkGpx" checked /></label>
+          <label class="check-row"><span>Etiquetas de localidades</span><input type="checkbox" id="chkLabels" checked /></label>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Leyenda</span></div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:#e86c2c"></span>Ceniza</span>
+            <span class="leg-item"><span class="swatch" style="background:#a855f7"></span>SO₂</span>
+            <span class="leg-item"><span class="swatch" style="background:#f59e0b"></span>CO₂ trampa</span>
+            <span class="leg-item"><span class="swatch" style="background:#84cc16"></span>H₂S</span>
+            <span class="leg-item"><span class="swatch" style="background:#ec4899"></span>HCl</span>
+            <span class="leg-item"><span class="swatch" style="background:#22d3ee"></span>Lahar D8</span>
+            <span class="leg-item"><span class="swatch" style="background:#10b981"></span>A* segura</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: SOS, FICHA MÉDICA Y CAJA NEGRA -->
+      <div class="tab-pane" id="tab-sos">
+        <div class="card">
+          <div class="card-title">
+            <span>Mensaje de emergencia (SMS / WhatsApp)</span>
+            <span class="badge-inline" id="gpsLiveBadge">GPS inactivo</span>
+          </div>
+          <div class="sos-preview" id="sosPreview">Calculando coordenadas y gases...</div>
+          <div class="btn-row">
+            <button class="btn btn-danger" id="btnCopySos">Copiar SOS</button>
+            <button class="btn btn-primary" id="btnShareSos">Compartir</button>
+            <button class="btn btn-olive" id="btnSmsSos">SMS 911</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-emerald" id="btnStartWatchGps">Iniciar GPS continuo</button>
+            <button class="btn" id="btnStopWatchGps">Detener GPS</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Ficha médica offline (local)</span></div>
+          <div class="grid-2">
+            <div><label class="subtle-note">Nombre completo</label><input type="text" id="medName" placeholder="Ej. Christian Flores" /></div>
+            <div><label class="subtle-note">Tipo de sangre</label><input type="text" id="medBlood" placeholder="Ej. O+" /></div>
+            <div><label class="subtle-note">Contacto emergencia</label><input type="text" id="medContact" placeholder="Nombre y teléfono" /></div>
+            <div><label class="subtle-note">Alergias</label><input type="text" id="medAllergies" placeholder="Ninguna / Penicilina" /></div>
+          </div>
+          <div><label class="subtle-note">Padecimientos / medicamentos</label><textarea id="medNotes" placeholder="Asma, medicamentos, notas para paramédicos..."></textarea></div>
+          <button class="btn btn-primary" id="btnSaveMed">Guardar ficha offline</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Caja negra GPS (Tracklog)</span>
+            <span class="badge-inline" id="bbCount">0 pts</span>
+          </div>
+          <div class="log-list" id="bbLogList">Sin puntos registrados todavía.</div>
+          <div class="btn-row">
+            <button class="btn btn-emerald" id="btnExportBB">Exportar .GPX</button>
+            <button class="btn btn-danger" id="btnClearBB">Limpiar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Desktop Floating Route HUD -->
+  <div class="route-hud" id="routeHud">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:11.5px;">🛣️ Ruta A* (lomos TPI&gt;0)</strong>
+      <span class="badge-inline" id="hudRouteSafe">—</span>
+    </div>
+    <div style="display:flex;gap:10px;font-size:11px;color:var(--muted);">
+      <span>Dist: <strong style="color:var(--text)" id="hudRtDist">—</strong></span>
+      <span>ETA: <strong style="color:var(--text)" id="hudRtTime">—</strong></span>
+      <span>Desn: <strong style="color:var(--text)" id="hudRtGain">—</strong></span>
+    </div>
+    <svg id="svgProfileHud" class="svg-box" viewBox="0 0 280 54"></svg>
+  </div>
+
+  <!-- Projected Waypoint Labels Layer -->
+  <div id="labelLayer" style="position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden;"></div>
+  <div id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ================================================================
+       CONSTANTES Y PERSISTENCIA
+    ================================================================ */
+    const LAT0 = 19.0231, LON0 = -98.6228, ELEV_CRATER = 5426;
+    const HALF_KM = 24.0, SIZE_KM = HALF_KM * 2;
+    const NG = 128; // ~375 m/celda (suficiente para barrancas principales)
+    const KM_PER_DEG_LAT = 110.574;
+    const KM_PER_DEG_LON = 111.320 * Math.cos(LAT0 * Math.PI / 180);
+
+    const STORAGE_KEY = 'popo_live_v5_0_state';
+    const MANUAL_REPORTS_KEY = 'popo_live_v5_0_manual_reports';
+    const GPX_KEY = 'popo_live_v5_0_gpx';
+    const MED_KEY = 'popo_live_v5_0_med';
+    const BB_KEY = 'popo_live_v5_0_blackbox';
+
+    const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+    const WAYPOINTS = [
+      { id: 'tlamacas',    name: 'Tlamacas',                   lat: 19.0666, lon: -98.6345, elev: 3950 },
+      { id: 'paso',        name: 'Paso de Cortés',             lat: 19.0867, lon: -98.6458, elev: 3680 },
+      { id: 'lajoya',      name: 'La Joya (Iztaccíhuatl)',     lat: 19.1200, lon: -98.6480, elev: 3980 },
+      { id: 'amecameca',   name: 'Amecameca',                  lat: 19.1277, lon: -98.7667, elev: 2420 },
+      { id: 'atlixco',     name: 'Atlixco',                    lat: 18.9088, lon: -98.4321, elev: 1840 },
+      { id: 'sannicolas',  name: 'San Nicolás de los Ranchos', lat: 19.0715, lon: -98.4810, elev: 2450 },
+      { id: 'xalitzintla', name: 'Santiago Xalitzintla',       lat: 19.0815, lon: -98.5160, elev: 2550 },
+      { id: 'ozumba',      name: 'Ozumba',                     lat: 19.0394, lon: -98.7950, elev: 2340 },
+      { id: 'crater',      name: 'Cráter Popocatépetl',        lat: LAT0,    lon: LON0,     elev: ELEV_CRATER }
+    ];
+
+    const GAS_INFO = {
+      SO2: { name: 'SO₂', mol: 64.07, rel: '2.2× aire', rgb: [168, 85, 247], unit: 'ppm', note: 'Irritación bronquial/ocular aguda; con neblina forma H₂SO₄.' },
+      CO2: { name: 'CO₂', mol: 44.01, rel: '1.5× aire', rgb: [245, 158, 11], unit: 'ppm', note: 'Inodoro e invisible. Desplaza oxígeno y se estanca en pozas y fondos de barranca.' },
+      H2S: { name: 'H₂S', mol: 34.08, rel: '1.2× aire', rgb: [132, 204, 22], unit: 'ppm', note: 'Olor a huevo podrido; causa parálisis olfativa a dosis altas.' },
+      HCl: { name: 'HCl', mol: 36.46, rel: '1.26× aire', rgb: [236, 72, 153], unit: 'ppm', note: 'Quemaduras de córnea y vías aéreas; se lava con lluvia y acidifica escorrentías.' }
+    };
+
+    const isNarrowDefault = window.innerWidth < 900;
+    const DEFAULT_STATE = {
+      mode: isNarrowDefault ? 'mobile' : 'desktop',
+      survival2D: false,
+      activeGas: 'SO2',
+      scenario: 'med',
+      routeMode: 'desc',
+      hardBlock: true,
+      hour: 12,
+      H_km: 1.5,
+      SO2_td: 3200,
+      windSpdKmh: 28,
+      windDirDeg: 45,
+      wind10mKmh: 8,
+      wind10mDirDeg: 45,
+      windSource: 'Manual',
+      durHours: 3.0,
+      rainMmh: 0.0,
+      thrAsh: 50,
+      thrSO2: 2.0,
+      thrCO2: 5000,
+      thrLahar: 0.35,
+      exclKm: 12.0,
+      basemap: 'esri',
+      tileZoom: 11,
+      exag: 1.6,
+      showAsh: true,
+      showSO2: true,
+      showPlume3D: true,
+      showLahar: true,
+      showExcl: true,
+      showRoutes: true,
+      showGpx: true,
+      showLabels: true,
+      origin: { lat: 19.0666, lon: -98.6345, label: 'Tlamacas' },
+      dest:   { lat: 19.1277, lon: -98.7667, label: 'Amecameca' },
+      blocks: [],
+      alerta: 'Amarillo Fase 2',
+      activeDate: '—'
+    };
+
+    let state = Object.assign({}, DEFAULT_STATE);
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        state = Object.assign({}, DEFAULT_STATE, saved);
+        if (!Array.isArray(state.blocks)) state.blocks = [];
+      }
+    } catch (_) {}
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function latLonToXZ(lat, lon) {
+      return { x: (lon - LON0) * KM_PER_DEG_LON, z: (LAT0 - lat) * KM_PER_DEG_LAT };
+    }
+    function xzToLatLon(x, z) {
+      return { lat: LAT0 - z / KM_PER_DEG_LAT, lon: LON0 + x / KM_PER_DEG_LON };
+    }
+    function degToCompass(deg) {
+      return COMPASS[Math.floor((((deg % 360) + 360) % 360 + 11.25) / 22.5) % 16];
+    }
+    function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, rad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function latLonToMercFrac(lat, lon, z) {
+      const n = Math.pow(2, z);
+      const x = (lon + 180) / 360 * n;
+      const lr = lat * Math.PI / 180;
+      const y = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n;
+      return { x, y };
+    }
+    const BOUNDS = {
+      latN: LAT0 + HALF_KM / KM_PER_DEG_LAT,
+      latS: LAT0 - HALF_KM / KM_PER_DEG_LAT,
+      lonW: LON0 - HALF_KM / KM_PER_DEG_LON,
+      lonE: LON0 + HALF_KM / KM_PER_DEG_LON
+    };
+
+    let toastTimer = null;
+    function toast(msg, ms = 2400) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    /* ================================================================
+       GRILLAS: DEM, HIDROLOGÍA D8 (PRIORITY-FLOOD, SINK, TPI), GASES
+    ================================================================ */
+    const N2 = NG * NG;
+    const elevGrid   = new Float32Array(N2);
+    const flowDir    = new Int32Array(N2);     // índice vecino D8 destino (-1 = sink/borde)
+    const flowAcc    = new Float32Array(N2);   // acumulación de flujo
+    const sinkDepth  = new Float32Array(N2);   // pozas de estancamiento (m)
+    const tpiGrid    = new Float32Array(N2);   // >0 lomo/cuchilla, <0 fondo de barranca
+    const laharBase  = new Float32Array(N2);
+
+    const ashGrid    = new Float32Array(N2);
+    const so2Grid    = new Float32Array(N2);
+    const co2Grid    = new Float32Array(N2);
+    const h2sGrid    = new Float32Array(N2);
+    const hclGrid    = new Float32Array(N2);
+    const laharGrid  = new Float32Array(N2);
+
+    let usingRealDEM = false;
+    let currentMercMeta = null;
+    let sinkCount = 0;
+
+    function idxG(ix, iz) { return iz * NG + ix; }
+    function gridX(ix) { return -HALF_KM + (ix / (NG - 1)) * SIZE_KM; }
+    function gridZ(iz) { return -HALF_KM + (iz / (NG - 1)) * SIZE_KM; }
+
+    function analyticElev(x, z) {
+      const rPopo = Math.hypot(x, z);
+      const popo = 3150 * Math.exp(-Math.pow(rPopo / 7.8, 1.48));
+      const craterRim = rPopo < 0.85 ? -220 * Math.pow(1 - rPopo / 0.85, 2) : 0;
+      const dxIz = x + 3.2, dzIz = z + 17.5;
+      const izta = 2850 * Math.exp(-((dxIz * dxIz) / 28 + (dzIz * dzIz) / 48));
+      const paso = 850 * Math.exp(-(((x + 2.4) ** 2) / 16 + ((z + 7.2) ** 2) / 12));
+      const valley = 2280 - x * 11 - z * 10;
+      const theta = Math.atan2(z, x);
+      const gullies = (rPopo > 1.2 && rPopo < 16)
+        ? -165 * Math.pow(Math.abs(Math.sin(theta * 6.0 + 0.35)), 4) * Math.exp(-Math.pow((rPopo - 6.0) / 5.5, 2))
+        : 0;
+      return Math.max(1600, valley + popo + izta + paso + craterRim + gullies);
+    }
+
+    function fillAnalyticDEM() {
+      for (let iz = 0; iz < NG; iz++) {
+        const z = gridZ(iz);
+        for (let ix = 0; ix < NG; ix++) {
+          elevGrid[idxG(ix, iz)] = analyticElev(gridX(ix), z);
+        }
+      }
+      usingRealDEM = false;
+      computeHydrologyD8();
+    }
+
+    function sampleElevXZ(x, z) {
+      const fx = clamp((x + HALF_KM) / SIZE_KM * (NG - 1), 0, NG - 1.0001);
+      const fz = clamp((z + HALF_KM) / SIZE_KM * (NG - 1), 0, NG - 1.0001);
+      const i0 = Math.floor(fx), j0 = Math.floor(fz);
+      const tx = fx - i0, tz = fz - j0;
+      return (elevGrid[idxG(i0, j0)] * (1 - tx) + elevGrid[idxG(i0 + 1, j0)] * tx) * (1 - tz) +
+             (elevGrid[idxG(i0, j0 + 1)] * (1 - tx) + elevGrid[idxG(i0 + 1, j0 + 1)] * tx) * tz;
+    }
+
+    function computeHydrologyD8() {
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+      const dists = [1,1,1,1,Math.SQRT2,Math.SQRT2,Math.SQRT2,Math.SQRT2];
+      flowDir.fill(-1);
+      flowAcc.fill(1);
+      sinkDepth.fill(0);
+      sinkCount = 0;
+
+      // 1) TPI (radio ~3 celdas) + D8 steepest descent
+      for (let iz = 0; iz < NG; iz++) {
+        for (let ix = 0; ix < NG; ix++) {
+          const i = idxG(ix, iz);
+          const e = elevGrid[i];
+
+          // TPI
+          let sum = 0, cnt = 0;
+          for (let dz = -3; dz <= 3; dz += 3) {
+            for (let dx = -3; dx <= 3; dx += 3) {
+              if (!dx && !dz) continue;
+              const nx = ix + dx, nz = iz + dz;
+              if (nx >= 0 && nz >= 0 && nx < NG && nz < NG) { sum += elevGrid[idxG(nx, nz)]; cnt++; }
+            }
+          }
+          tpiGrid[i] = cnt ? (e - sum / cnt) : 0;
+
+          // D8 downslope
+          let bestDrop = 0, bestIdx = -1;
+          for (let k = 0; k < 8; k++) {
+            const nx = ix + dirs[k][0], nz = iz + dirs[k][1];
+            if (nx < 0 || nz < 0 || nx >= NG || nz >= NG) continue;
+            const ni = idxG(nx, nz);
+            const drop = (e - elevGrid[ni]) / dists[k];
+            if (drop > bestDrop) { bestDrop = drop; bestIdx = ni; }
+          }
+          flowDir[i] = bestIdx;
+          if (bestIdx === -1 && ix > 0 && iz > 0 && ix < NG - 1 && iz < NG - 1) {
+            // Poza / depresión local
+            let minN = 1e9;
+            for (let k = 0; k < 8; k++) {
+              const ni = idxG(ix + dirs[k][0], iz + dirs[k][1]);
+              if (elevGrid[ni] < minN) minN = elevGrid[ni];
+            }
+            const depth = Math.max(0, minN - e);
+            if (depth > 0.5) { sinkDepth[i] = depth; sinkCount++; }
+          }
+        }
+      }
+
+      // 2) Ordenar celdas de mayor a menor elevación para acumular flujo D8 continuo
+      const order = new Int32Array(N2);
+      for (let i = 0; i < N2; i++) order[i] = i;
+      order.sort((a, b) => elevGrid[b] - elevGrid[a]);
+
+      for (let oi = 0; oi < N2; oi++) {
+        const i = order[oi];
+        const target = flowDir[i];
+        if (target >= 0) flowAcc[target] += flowAcc[i];
+      }
+
+      // 3) Susceptibilidad continua de lahar basada en flowAcc + cercanía al cono
+      for (let iz = 0; iz < NG; iz++) {
+        for (let ix = 0; ix < NG; ix++) {
+          const i = idxG(ix, iz);
+          const r = Math.hypot(gridX(ix), gridZ(iz));
+          const accScore = clamp((Math.log1p(flowAcc[i]) - 1.2) / 3.8, 0, 1);
+          const barrancaScore = clamp(-tpiGrid[i] / 55, 0, 1);
+          const zone = r < 1.0 ? 0.1 : Math.exp(-Math.pow(Math.max(0, r - 6.5) / 11.0, 2));
+          laharBase[i] = clamp((0.68 * accScore + 0.32 * barrancaScore) * zone * 1.25, 0, 1);
+        }
+      }
+      document.getElementById('physSinks').textContent = `${sinkCount} pozas`;
+    }
+
+    /* ================================================================
+       FÍSICA 2-CAPAS: PLUMA EN ALTURA + DRENAJE KATABÁTICO DÍA/NOCHE
+    ================================================================ */
+    function hourToPG(hour) {
+      if (hour >= 11 && hour <= 15) return { cls: 'B', label: 'DÍA', gravW: 0.12 };
+      if ((hour >= 9 && hour < 11) || (hour > 15 && hour <= 17)) return { cls: 'C', label: 'DÍA', gravW: 0.25 };
+      if (hour >= 7 && hour < 9) return { cls: 'D', label: 'AMANECE', gravW: 0.55 };
+      if (hour > 17 && hour <= 19) return { cls: 'E', label: 'TARDE', gravW: 0.62 };
+      return { cls: 'F', label: 'NOCHE', gravW: 0.92 };
+    }
+
+    function airProps(zMeters) {
+      const T = Math.max(216.65, 288.15 - 0.0065 * zMeters);
+      const P = 101325 * Math.pow(T / 288.15, 5.25588);
+      const rho = P / (287.05 * T);
+      const mu = 1.716e-5 * Math.pow(T / 273.15, 1.5) * (273.15 + 110.4) / (T + 110.4);
+      return { T, P, rho, mu };
+    }
+
+    function ganserTerminalVelocity(d, rhoP, psi, zMeters) {
+      const { rho: rhoA, mu } = airProps(zMeters);
+      const g = 9.81;
+      const K1 = Math.pow((1 / 3) + (2 / 3) * Math.pow(psi, -0.5), -1);
+      const lp = Math.max(0.01, -Math.log10(psi));
+      const K2 = Math.pow(10, 1.8148 * Math.pow(lp, 0.5743));
+      let vt = Math.min(20, (g * (rhoP - rhoA) * d * d) / (18 * mu));
+      for (let it = 0; it < 12; it++) {
+        const Re = Math.max(1e-6, rhoA * vt * d / mu);
+        const ReK = Re * K1 * K2;
+        const Cd = (24 / ReK) * (1 + 0.1118 * Math.pow(ReK, 0.6567)) + 0.4305 * K2 / (1 + 3305 / ReK);
+        const next = Math.sqrt(Math.max(1e-8, (4 * g * (rhoP - rhoA) * d) / (3 * rhoA * Cd)));
+        vt = 0.5 * vt + 0.5 * next;
+      }
+      return vt;
+    }
+
+    function mastinMER(H_km) {
+      const Vdot = Math.pow(Math.max(0.1, H_km) / 2.0, 1 / 0.241);
+      const Mdot = 2500 * Vdot;
+      const vei = clamp(Math.floor(Math.log10(Math.max(1, Vdot * 43200)) - 4), 0, 8);
+      return { Vdot, Mdot, vei };
+    }
+
+    function suzukiSlices(n = 10, A = 4.0, lambda = 2.0) {
+      const slices = []; let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const f = (i + 0.5) / n;
+        const s = Math.pow((1 - f) * Math.exp(A * (f - 1)), lambda);
+        slices.push({ f, w: s }); sum += s;
+      }
+      slices.forEach(s => s.w /= sum);
+      return slices;
+    }
+
+    function pgSigma(xMeters, cls) {
+      const x = Math.max(100, xMeters);
+      const p = {
+        B: { sy: 0.16, sz: 0.12 }, C: { sy: 0.11, sz: 0.08 },
+        D: { sy: 0.08, sz: 0.06 }, E: { sy: 0.06, sz: 0.03 }, F: { sy: 0.04, sz: 0.016 }
+      }[cls] || { sy: 0.08, sz: 0.06 };
+      const sy = p.sy * x * Math.pow(1 + 0.0001 * x, -0.5);
+      let sz = p.sz * x;
+      if (cls === 'D') sz *= Math.pow(1 + 0.0015 * x, -0.5);
+      if (cls === 'E' || cls === 'F') sz *= Math.pow(1 + 0.0003 * x, -1.0);
+      return { sy: Math.max(40, sy), sz: Math.max(25, sz) };
+    }
+
+    const GRAIN_BINS = [
+      { d: 0.000063, rho: 2400, psi: 0.72, frac: 0.30 },
+      { d: 0.00025,  rho: 2200, psi: 0.72, frac: 0.32 },
+      { d: 0.001,    rho: 1850, psi: 0.70, frac: 0.25 },
+      { d: 0.004,    rho: 1200, psi: 0.68, frac: 0.13 }
+    ];
+
+    let lastPhysSummary = null;
+
+    function recomputeHazards() {
+      const H = state.H_km;
+      const { Vdot, Mdot, vei } = mastinMER(H);
+      const totalMassG = Mdot * state.durHours * 3600 * 1000;
+      const U = Math.max(0.6, state.windSpdKmh / 3.6);
+      const rad = state.windDirDeg * Math.PI / 180;
+      const ux = Math.sin(rad), uz = -Math.cos(rad);
+      const slices = suzukiSlices(10, 4.0, 2.0);
+      const zMean = ELEV_CRATER + H * 500;
+      const vts = GRAIN_BINS.map(b => ganserTerminalVelocity(b.d, b.rho, b.psi, zMean));
+
+      const pg = hourToPG(state.hour);
+      const Q_so2 = (state.SO2_td * 1e6) / 86400; // g/s
+      const rainWash = clamp(1 - state.rainMmh / 35, 0.35, 1.0);
+      const rainFac = state.rainMmh <= 0 ? 0.14 : clamp(0.2 + state.rainMmh / 16, 0, 1.4);
+
+      ashGrid.fill(0); so2Grid.fill(0); co2Grid.fill(0); h2sGrid.fill(0); hclGrid.fill(0);
+
+      // CAPA 1: Pluma flotante (Ceniza + aporte superior de SO2)
+      for (let iz = 0; iz < NG; iz++) {
+        const zKm = gridZ(iz), zM = zKm * 1000;
+        for (let ix = 0; ix < NG; ix++) {
+          const xKm = gridX(ix), xM = xKm * 1000;
+          const idx = idxG(ix, iz);
+          const elev = elevGrid[idx];
+          const down = xM * ux + zM * uz;
+          const cross = Math.abs(-xM * uz + zM * ux);
+          const { T, P } = airProps(elev); // altitud real de celda
+          const gm3_to_ppm = (8.31446 * T / (P * 64.066)) * 1e6;
+
+          if (down > 50) {
+            const { sy, sz } = pgSigma(down, pg.cls);
+            let dep = 0;
+            const syAsh = sy * 1.15;
+            const gCross = Math.exp(-0.5 * (cross / syAsh) ** 2) / (Math.sqrt(2 * Math.PI) * syAsh);
+            for (let si = 0; si < slices.length; si++) {
+              const sl = slices[si];
+              const zRel = Math.max(200, ELEV_CRATER + sl.f * H * 1000 - elev);
+              for (let bi = 0; bi < GRAIN_BINS.length; bi++) {
+                const vt = vts[bi];
+                const xDep = Math.max(500, U * (zRel / vt));
+                const sigX = Math.max(900, 0.44 * xDep + sy * 0.4);
+                const dx = down - xDep;
+                if (Math.abs(dx) > 3.2 * sigX) continue;
+                dep += totalMassG * sl.w * GRAIN_BINS[bi].frac *
+                  (Math.exp(-0.5 * (dx / sigX) ** 2) / (Math.sqrt(2 * Math.PI) * sigX)) * gCross;
+              }
+            }
+            ashGrid[idx] = dep;
+
+            // Capa 1 SO2 con fumigación diurna/nocturna
+            const Heff = Math.min(850, Math.max(120, H * 420));
+            const C_gm3 = (Q_so2 / (Math.PI * U * sy * sz)) *
+              Math.exp(-0.5 * (cross / sy) ** 2) *
+              Math.exp(-0.5 * (Heff / (sz * 1.65)) ** 2);
+            so2Grid[idx] = C_gm3 * gm3_to_ppm * (pg.cls === 'F' ? 1.8 : 1.0);
+          } else {
+            const rM = Math.hypot(xM, zM);
+            if (rM < 2400) {
+              ashGrid[idx] = (totalMassG / 1.8e8) * Math.exp(-rM / 1200);
+              so2Grid[idx] = (state.SO2_td / 950) * Math.exp(-rM / 1600);
+            }
+          }
+          laharGrid[idx] = clamp(laharBase[idx] * rainFac, 0, 1);
+        }
+      }
+
+      // CAPA 2: Drenaje katabático de gases densos siguiendo D8 (de mayor a menor elevación)
+      const order = new Int32Array(N2);
+      for (let i = 0; i < N2; i++) order[i] = i;
+      order.sort((a, b) => elevGrid[b] - elevGrid[a]);
+
+      const calmBoost = clamp(1.35 - state.wind10mKmh / 25, 0.35, 1.35);
+      const gravFactor = pg.gravW * calmBoost;
+      const baseCraterSO2 = state.SO2_td / 420;
+      const baseCraterCO2 = (state.SO2_td * 14); // relación típica CO2/SO2
+      const baseCraterH2S = baseCraterSO2 * 0.28;
+      const baseCraterHCl = baseCraterSO2 * 0.35 * rainWash;
+
+      for (let iz = 0; iz < NG; iz++) {
+        for (let ix = 0; ix < NG; ix++) {
+          const i = idxG(ix, iz);
+          const r = Math.hypot(gridX(ix), gridZ(iz));
+          if (r < 2.2) {
+            const w = Math.exp(-r / 1.35);
+            so2Grid[i] = Math.max(so2Grid[i], baseCraterSO2 * w);
+            co2Grid[i] += baseCraterCO2 * w * (0.45 + gravFactor * 0.85);
+            h2sGrid[i] += baseCraterH2S * w * (0.4 + gravFactor * 0.7);
+            hclGrid[i] += baseCraterHCl * w;
+          }
+        }
+      }
+
+      const decay = 0.90 + 0.085 * gravFactor; // de noche se mantiene pegado al suelo
+      for (let oi = 0; oi < N2; oi++) {
+        const i = order[oi];
+        const target = flowDir[i];
+        const trap = (sinkDepth[i] > 0.5 || tpiGrid[i] < -18) ? (1.28 + 0.45 * gravFactor) : 1.0;
+
+        if (target >= 0) {
+          const trans = gravFactor * 0.82 * decay;
+          so2Grid[target] = Math.max(so2Grid[target], so2Grid[i] * trans * (trap > 1 ? 1.15 : 1.0));
+          co2Grid[target] += co2Grid[i] * trans * 0.92;
+          h2sGrid[target] += h2sGrid[i] * trans * 0.88;
+          hclGrid[target] += hclGrid[i] * trans * 0.80 * rainWash;
+        }
+        // Estancamiento en pozas (gas traps)
+        if (trap > 1) {
+          co2Grid[i] *= trap;
+          h2sGrid[i] *= Math.min(trap, 1.45);
+          so2Grid[i] *= Math.min(trap, 1.35);
+        }
+      }
+
+      lastPhysSummary = { Vdot, Mdot, vei, vts, slices, pg };
+      updatePhysicsUI();
+      renderHazardOverlayCanvas();
+      updatePlume3D();
+      updateExclusionRing3D();
+      updateAllRoutes();
+      updateSosMessage();
+      draw2DFallback();
+    }
+
+    function getActiveGasArray() {
+      if (state.activeGas === 'CO2') return co2Grid;
+      if (state.activeGas === 'H2S') return h2sGrid;
+      if (state.activeGas === 'HCl') return hclGrid;
+      return so2Grid;
+    }
+
+    function getActiveGasThreshold() {
+      if (state.activeGas === 'CO2') return state.thrCO2;
+      if (state.activeGas === 'H2S') return 0.5;
+      if (state.activeGas === 'HCl') return 1.0;
+      return state.thrSO2;
+    }
+
+    function updatePhysicsUI() {
+      if (!lastPhysSummary) return;
+      const { Mdot, vei, slices, pg } = lastPhysSummary;
+      const merStr = Mdot >= 1e6 ? (Mdot / 1e6).toFixed(2) + 'M' : (Mdot >= 1e3 ? (Mdot / 1e3).toFixed(1) + 'k' : Mdot.toFixed(0));
+      const hh = String(state.hour).padStart(2, '0') + ':00';
+
+      document.getElementById('hudMer').textContent = merStr + ' kg/s';
+      document.getElementById('hudH').textContent = state.H_km.toFixed(1) + ' km';
+      document.getElementById('hudWind').textContent = `${Math.round(state.windSpdKmh)} km/h ${degToCompass(state.windDirDeg)}`;
+      document.getElementById('hudHour').textContent = hh;
+      document.getElementById('hudGas').textContent = state.activeGas;
+      document.getElementById('timeBarLbl').textContent = `${hh} ${pg.label}`;
+      document.getElementById('timeBarPG').textContent = `PG-${pg.cls}`;
+      document.getElementById('lblHour').textContent = `${hh} (${pg.label}, PG-${pg.cls})`;
+      document.getElementById('physMer').textContent = merStr + ' kg/s';
+      document.getElementById('physVei').textContent = 'VEI ' + vei;
+      document.getElementById('physGravW').textContent = `${Math.round(pg.gravW * 100)}%`;
+      document.getElementById('windSourceTag').textContent = state.windSource;
+
+      const gInfo = GAS_INFO[state.activeGas];
+      document.getElementById('gasDensityBadge').textContent = gInfo.rel;
+      document.getElementById('gasRiskNote').textContent = `${gInfo.name}: ${gInfo.note}`;
+
+      const sem = document.getElementById('hudSemaforo');
+      sem.textContent = state.alerta.replace('Amarillo Fase ', 'Amarillo F').replace('Verde Fase ', 'Verde F').replace('Rojo Fase ', 'Rojo F');
+      sem.className = 'kpi-pill semaforo-pill ' + (/rojo/i.test(state.alerta) ? 'semaforo-rojo' : /verde/i.test(state.alerta) ? 'semaforo-verde' : 'semaforo-amarillo');
+
+      // Actualizar veleta
+      document.getElementById('windVaneGroup').setAttribute('transform', `rotate(${state.windDirDeg} 30 30)`);
+
+      const svg = document.getElementById('svgSuzuki');
+      const maxW = Math.max(...slices.map(s => s.w));
+      let bars = '';
+      slices.forEach((s, i) => {
+        const y = 66 - i * 6;
+        const w = (s.w / maxW) * 195;
+        bars += `<rect x="44" y="${(y - 4).toFixed(1)}" width="${w.toFixed(1)}" height="4.8" rx="2" fill="rgba(232,108,44,${(0.38 + 0.6 * s.w / maxW).toFixed(2)})"/>`;
+        if (i === 0 || i === 4 || i === 9) bars += `<text x="4" y="${y.toFixed(1)}" font-size="8" fill="#b6ad9f">${(s.f * state.H_km).toFixed(1)} km</text>`;
+      });
+      svg.innerHTML = `<line x1="44" y1="6" x2="44" y2="70" stroke="rgba(216,207,194,0.3)" stroke-width="1"/>${bars}`;
+    }
+
+    /* ================================================================
+       CANVAS OVERLAY (CENIZA, GAS ACTIVO D8, LAHAR D8, BLOQUEOS)
+    ================================================================ */
+    const hazardCanvas = document.createElement('canvas');
+    hazardCanvas.width = NG; hazardCanvas.height = NG;
+    const hCtx = hazardCanvas.getContext('2d');
+    let hazardTexture = null;
+
+    function renderHazardOverlayCanvas() {
+      const img = hCtx.createImageData(NG, NG);
+      const d = img.data;
+      const gArr = getActiveGasArray();
+      const gThr = getActiveGasThreshold();
+      const [gr, gg, gb] = GAS_INFO[state.activeGas].rgb;
+
+      for (let py = 0; py < NG; py++) {
+        const zKm = gridZ(py);
+        for (let px = 0; px < NG; px++) {
+          const xKm = gridX(px);
+          const idx = idxG(px, py);
+          let r = 0, g = 0, b = 0, a = 0;
+
+          if (state.showAsh && ashGrid[idx] >= 1.5) {
+            const norm = clamp(Math.log10(ashGrid[idx] + 1) / Math.log10(state.thrAsh * 4 + 10), 0, 1);
+            if (ashGrid[idx] >= state.thrAsh) { r = 232; g = 88; b = 34; a = 140 + norm * 65; }
+            else { r = 234; g = 160; b = 68; a = 32 + norm * 80; }
+          }
+
+          if (state.showSO2 && gArr[idx] >= gThr * 0.05) {
+            const ratio = clamp(gArr[idx] / Math.max(0.1, gThr), 0, 2);
+            const sa = gArr[idx] >= gThr ? 160 : 30 + ratio * 75;
+            if (sa > a * 0.6) {
+              r = r * 0.25 + gr * 0.75;
+              g = g * 0.25 + gg * 0.75;
+              b = b * 0.25 + gb * 0.75;
+              a = Math.max(a, sa);
+            }
+          }
+
+          if (state.showLahar && laharGrid[idx] >= Math.max(0.18, state.thrLahar * 0.6)) {
+            const hot = laharGrid[idx] >= state.thrLahar;
+            r = hot ? 34 : 18; g = hot ? 211 : 170; b = hot ? 238 : 205;
+            a = Math.max(a, hot ? 175 : 70);
+          }
+
+          for (let bi = 0; bi < state.blocks.length; bi++) {
+            if (Math.hypot(xKm - state.blocks[bi].x, zKm - state.blocks[bi].z) <= state.blocks[bi].r) {
+              r = 239; g = 42; b = 42; a = 210;
+            }
+          }
+
+          const o = (py * NG + px) * 4;
+          d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = Math.min(230, a);
+        }
+      }
+      hCtx.putImageData(img, 0, 0);
+      if (hazardTexture) hazardTexture.needsUpdate = true;
+    }
+
+    /* ================================================================
+       MOTOR A* CON BLOQUEOS DUROS + PREFERENCIA POR LOMOS (TPI > 0)
+    ================================================================ */
+    class MinHeap {
+      constructor() { this.a = []; }
+      push(node) {
+        this.a.push(node);
+        let i = this.a.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (this.a[p].f <= this.a[i].f) break;
+          [this.a[p], this.a[i]] = [this.a[i], this.a[p]];
+          i = p;
+        }
+      }
+      pop() {
+        const top = this.a[0], last = this.a.pop();
+        if (this.a.length) {
+          this.a[0] = last; let i = 0, n = this.a.length;
+          while (true) {
+            let l = i * 2 + 1, r = l + 1, m = i;
+            if (l < n && this.a[l].f < this.a[m].f) m = l;
+            if (r < n && this.a[r].f < this.a[m].f) m = r;
+            if (m === i) break;
+            [this.a[m], this.a[i]] = [this.a[i], this.a[m]]; i = m;
+          }
+        }
+        return top;
+      }
+      get size() { return this.a.length; }
+    }
+
+    function nearestCell(lat, lon) {
+      const { x, z } = latLonToXZ(lat, lon);
+      return {
+        ix: clamp(Math.round(((x + HALF_KM) / SIZE_KM) * (NG - 1)), 0, NG - 1),
+        iz: clamp(Math.round(((z + HALF_KM) / SIZE_KM) * (NG - 1)), 0, NG - 1)
+      };
+    }
+
+    function runAStar(origLL, destLL, safeMode = true) {
+      const s = nearestCell(origLL.lat, origLL.lon);
+      const t = nearestCell(destLL.lat, destLL.lon);
+      const sIdx = idxG(s.ix, s.iz), tIdx = idxG(t.ix, t.iz);
+      const cellKm = SIZE_KM / (NG - 1), cellM = cellKm * 1000;
+
+      const gScore = new Float32Array(N2); gScore.fill(1e12);
+      const came = new Int32Array(N2); came.fill(-1);
+      const closed = new Uint8Array(N2);
+      const gArr = getActiveGasArray(), gThr = getActiveGasThreshold();
+
+      gScore[sIdx] = 0;
+      const heap = new MinHeap();
+      const heur = (ix, iz) => (Math.hypot(t.ix - ix, t.iz - iz) * cellKm) / 6.0;
+      heap.push({ idx: sIdx, f: heur(s.ix, s.iz) });
+
+      const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+      const isNight = state.hour >= 19 || state.hour <= 6;
+
+      while (heap.size) {
+        const cur = heap.pop();
+        if (closed[cur.idx]) continue;
+        closed[cur.idx] = 1;
+        if (cur.idx === tIdx) break;
+
+        const cx = cur.idx % NG, cz = (cur.idx / NG) | 0;
+        const eCur = elevGrid[cur.idx];
+
+        for (let k = 0; k < 8; k++) {
+          const nx = cx + dirs[k][0], nz = cz + dirs[k][1];
+          if (nx < 0 || nz < 0 || nx >= NG || nz >= NG) continue;
+          const nIdx = idxG(nx, nz);
+          if (closed[nIdx]) continue;
+
+          const wx = gridX(nx), wz = gridZ(nz);
+          const distCrater = Math.hypot(wx, wz);
+
+          // Bloqueos manuales SIEMPRE duros
+          let manualBlk = false;
+          for (let bi = 0; bi < state.blocks.length; bi++) {
+            if (Math.hypot(wx - state.blocks[bi].x, wz - state.blocks[bi].z) <= state.blocks[bi].r) {
+              manualBlk = true; break;
+            }
+          }
+          if (manualBlk && nIdx !== sIdx && nIdx !== tIdx) continue;
+
+          if (safeMode && nIdx !== sIdx && nIdx !== tIdx) {
+            const lethal = (distCrater < 1.5 && state.routeMode !== 'escape') ||
+              ashGrid[nIdx] >= state.thrAsh ||
+              gArr[nIdx] >= gThr ||
+              laharGrid[nIdx] >= state.thrLahar;
+            if (state.hardBlock && lethal) continue;
+          }
+
+          const dKm = cellKm * dirs[k][2], dM = cellM * dirs[k][2];
+          const slope = (elevGrid[nIdx] - eCur) / dM;
+          const speedKmh = Math.max(0.35, 6.0 * Math.exp(-3.5 * Math.abs(slope + 0.05)));
+          let cost = dKm / speedKmh;
+
+          if (safeMode) {
+            // Preferencia por lomos ventilados (TPI > 0) y penalización a fondos de barranca de noche
+            const tpi = tpiGrid[nIdx];
+            if (tpi > 8) cost *= 0.88;
+            else if (tpi < -12) cost += isNight ? 0.9 : 0.25;
+            if (state.routeMode === 'escape' && distCrater < state.exclKm) {
+              cost += (state.exclKm - distCrater) * 0.45;
+            }
+            if (!state.hardBlock) {
+              if (ashGrid[nIdx] >= state.thrAsh) cost += 6.0;
+              if (gArr[nIdx] >= gThr) cost += 8.0;
+              if (laharGrid[nIdx] >= state.thrLahar) cost += 7.0;
+            }
+          }
+
+          const tent = gScore[cur.idx] + cost;
+          if (tent < gScore[nIdx]) {
+            gScore[nIdx] = tent; came[nIdx] = cur.idx;
+            heap.push({ idx: nIdx, f: tent + heur(nx, nz) });
+          }
+        }
+      }
+
+      if (came[tIdx] === -1 && sIdx !== tIdx) return null;
+      const path = [];
+      let p = tIdx;
+      while (p !== -1) {
+        const ix = p % NG, iz = (p / NG) | 0;
+        const x = gridX(ix), z = gridZ(iz), ll = xzToLatLon(x, z);
+        path.push({ x, z, lat: ll.lat, lon: ll.lon, elev: elevGrid[p], ash: ashGrid[p], gas: gArr[p], lahar: laharGrid[p] });
+        p = came[p];
+      }
+      path.reverse();
+
+      let distKm = 0, timeH = 0, gain = 0, loss = 0, maxAsh = 0, maxGas = 0, bad = 0;
+      for (let i = 0; i < path.length; i++) {
+        const pt = path[i];
+        maxAsh = Math.max(maxAsh, pt.ash); maxGas = Math.max(maxGas, pt.gas);
+        if (pt.ash >= state.thrAsh || pt.gas >= gThr || pt.lahar >= state.thrLahar) bad++;
+        if (i > 0) {
+          const prev = path[i - 1];
+          const dKm = Math.hypot(pt.x - prev.x, pt.z - prev.z), dElev = pt.elev - prev.elev;
+          distKm += dKm;
+          if (dElev > 0) gain += dElev; else loss += -dElev;
+          const sp = Math.max(0.35, 6.0 * Math.exp(-3.5 * Math.abs(dElev / (dKm * 1000) + 0.05)));
+          timeH += dKm / sp;
+        }
+      }
+      return { path, distKm, timeH, gain, loss, maxAsh, maxGas, safetyPct: path.length ? Math.round(100 * (1 - bad / path.length)) : 100 };
+    }
+
+    let routeSafe = null, routeFast = null;
+
+    function fmtTime(hours) {
+      const m = Math.round(hours * 60), h = Math.floor(m / 60), rm = m % 60;
+      return h > 0 ? `${h}h ${String(rm).padStart(2, '0')}m` : `${rm} min`;
+    }
+
+    function drawProfileSvg(svgEl, route, compact = false) {
+      if (!route || route.path.length < 2) {
+        svgEl.innerHTML = `<text x="12" y="28" font-size="10" fill="#ef4444">Bloqueado por gas/ceniza/lahar</text>`;
+        return;
+      }
+      const W = 280, H = compact ? 54 : 86;
+      const padL = 32, padR = 8, padT = 8, padB = compact ? 12 : 17;
+      const pts = route.path;
+      const minE = Math.min(...pts.map(p => p.elev)) - 80, maxE = Math.max(...pts.map(p => p.elev)) + 80;
+      const spanE = Math.max(100, maxE - minE);
+      const dCoords = pts.map((p, i) => [padL + (i / (pts.length - 1)) * (W - padL - padR), padT + (1 - (p.elev - minE) / spanE) * (H - padT - padB)]);
+      const linePath = dCoords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ');
+      svgEl.innerHTML = `<path d="${linePath} L${W - padR},${H - padB} L${padL},${H - padB} Z" fill="rgba(16,185,129,0.22)"/><path d="${linePath}" fill="none" stroke="#10b981" stroke-width="2"/><text x="3" y="${padT + 7}" font-size="8" fill="#b6ad9f">${Math.round(maxE)}m</text><text x="3" y="${H - padB}" font-size="8" fill="#b6ad9f">${Math.round(minE)}m</text>`;
+    }
+
+    function updateAllRoutes() {
+      routeSafe = runAStar(state.origin, state.dest, true);
+      routeFast = runAStar(state.origin, state.dest, false);
+      const safeTxt = routeSafe ? `${routeSafe.safetyPct}% segura` : 'Sin paso seguro';
+      document.getElementById('routeStatus').textContent = safeTxt;
+      document.getElementById('hudRouteSafe').textContent = safeTxt;
+      document.getElementById('rtDist').textContent = routeSafe ? routeSafe.distKm.toFixed(1) + ' km' : '—';
+      document.getElementById('rtTime').textContent = routeSafe ? fmtTime(routeSafe.timeH) : '—';
+      document.getElementById('rtGain').textContent = routeSafe ? `+${Math.round(routeSafe.gain)} / -${Math.round(routeSafe.loss)} m` : '—';
+      document.getElementById('rtSafe').textContent = routeSafe ? routeSafe.safetyPct + '%' : '0%';
+      document.getElementById('hudRtDist').textContent = routeSafe ? routeSafe.distKm.toFixed(1) + ' km' : '—';
+      document.getElementById('hudRtTime').textContent = routeSafe ? fmtTime(routeSafe.timeH) : '—';
+      document.getElementById('hudRtGain').textContent = routeSafe ? `+${Math.round(routeSafe.gain)} m` : '—';
+
+      if (routeSafe) {
+        document.getElementById('rtCompare').textContent = `Máx ${state.activeGas}: ${routeSafe.maxGas.toFixed(2)} ppm · Ceniza: ${routeSafe.maxAsh.toFixed(1)} g/m² · ${state.hardBlock ? 'Bloqueo duro activo' : 'Penalización blanda'}.`;
+      } else {
+        document.getElementById('rtCompare').textContent = 'No hay corredor seguro con bloqueos duros. Cambia origen/destino o desactiva "Bloqueos duros".';
+      }
+      drawProfileSvg(document.getElementById('svgProfile'), routeSafe, false);
+      drawProfileSvg(document.getElementById('svgProfileHud'), routeSafe, true);
+      updateRouteMeshes3D();
+    }
+
+    /* ================================================================
+       ESCENA THREE.JS (PARTÍCULAS CIRCULARES, ANILLO 3D, ASPECTO MÓVIL)
+    ================================================================ */
+    const hasThree = typeof THREE !== 'undefined';
+    let scene, camera, renderer, controls;
+    let terrainMesh, overlayMesh, terrainGeo, overlayGeo, baseMat, baseTexture, overlayMat;
+    let safeLineObj, fastLineObj, gpxLineObj, exclRingObj, originMarker, destMarker, blockGroup, plumeGroup;
+    let plumeParticles, plumeVelData = [];
+    let raycaster, pointerNDC = { x: 0, y: 0 }, activeTool = 'orbit';
+    const KM_ELEV_SCALE = 0.001;
+
+    function elevToY(elevM) { return (elevM - 1600) * KM_ELEV_SCALE * state.exag; }
+
+    function makeSoftCircleTexture() {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, 'rgba(255,245,232,0.95)');
+      g.addColorStop(0.45, 'rgba(235,220,205,0.45)');
+      g.addColorStop(1, 'rgba(200,190,180,0.0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function applyCameraFraming() {
+      if (!hasThree || !camera || !controls) return;
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      camera.aspect = aspect;
+      camera.fov = aspect < 1 ? 62 : 46;
+      camera.updateProjectionMatrix();
+      const distMul = aspect < 1 ? 1.38 : 1.0;
+      camera.position.set(-16 * distMul, 20 * distMul, 26 * distMul);
+      controls.target.set(0, elevToY(3500), 0);
+      controls.update();
+    }
+
+    function initThree() {
+      const canvas = document.getElementById('viewport');
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setClearColor(0x0f1311, 1);
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x111614, 0.0075);
+
+      camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 240);
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true; controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI * 0.485;
+      controls.minDistance = 4; controls.maxDistance = 95;
+      applyCameraFraming();
+
+      scene.add(new THREE.HemisphereLight(0xdfe7df, 0x3b352d, 0.88));
+      const sun = new THREE.DirectionalLight(0xfff1dc, 1.05);
+      sun.position.set(28, 38, 18); scene.add(sun);
+
+      hazardTexture = new THREE.CanvasTexture(hazardCanvas);
+      hazardTexture.minFilter = THREE.LinearFilter; hazardTexture.magFilter = THREE.LinearFilter;
+      overlayMat = new THREE.MeshBasicMaterial({ map: hazardTexture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+      baseMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.02 });
+
+      blockGroup = new THREE.Group(); plumeGroup = new THREE.Group();
+      scene.add(blockGroup); scene.add(plumeGroup);
+
+      originMarker = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
+      destMarker = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshBasicMaterial({ color: 0xe86c2c }));
+      scene.add(originMarker); scene.add(destMarker);
+
+      raycaster = new THREE.Raycaster();
+      buildTerrainMeshes(96);
+      paintOfflineReliefTexture();
+      initPlumeParticles();
+      updateExclusionRing3D();
+      updateMarkers3D();
+
+      let downPos = { x: 0, y: 0 };
+      canvas.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+      canvas.addEventListener('pointerup', (e) => {
+        if (activeTool === 'orbit') return;
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
+        handleTerrainTap(e.clientX, e.clientY);
+      });
+      window.addEventListener('resize', () => {
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        applyCameraFraming();
+      });
+      animate();
+    }
+
+    function buildTerrainMeshes(seg) {
+      if (terrainMesh) { scene.remove(terrainMesh); terrainGeo.dispose(); }
+      if (overlayMesh) { scene.remove(overlayMesh); overlayGeo.dispose(); }
+      terrainGeo = new THREE.PlaneGeometry(SIZE_KM, SIZE_KM, seg, seg); terrainGeo.rotateX(-Math.PI / 2);
+      overlayGeo = new THREE.PlaneGeometry(SIZE_KM, SIZE_KM, seg, seg); overlayGeo.rotateX(-Math.PI / 2);
+      syncGeometryElevations();
+      terrainMesh = new THREE.Mesh(terrainGeo, baseMat);
+      overlayMesh = new THREE.Mesh(overlayGeo, overlayMat); overlayMesh.renderOrder = 2;
+      scene.add(terrainMesh); scene.add(overlayMesh);
+      applyMercatorUVs();
+    }
+
+    function syncGeometryElevations() {
+      if (!terrainGeo) return;
+      const pT = terrainGeo.attributes.position, pO = overlayGeo.attributes.position;
+      for (let i = 0; i < pT.count; i++) {
+        const y = elevToY(sampleElevXZ(pT.getX(i), pT.getZ(i)));
+        pT.setY(i, y); pO.setY(i, y + 0.05);
+      }
+      pT.needsUpdate = true; pO.needsUpdate = true;
+      terrainGeo.computeVertexNormals();
+    }
+
+    function applyMercatorUVs() {
+      if (!terrainGeo) return;
+      const uv = terrainGeo.attributes.uv, pos = terrainGeo.attributes.position;
+      if (!currentMercMeta) {
+        for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + HALF_KM) / SIZE_KM, 1 - (pos.getZ(i) + HALF_KM) / SIZE_KM);
+      } else {
+        const { z, x0, y0, tilesX, tilesY } = currentMercMeta;
+        for (let i = 0; i < pos.count; i++) {
+          const ll = xzToLatLon(pos.getX(i), pos.getZ(i));
+          const mf = latLonToMercFrac(ll.lat, ll.lon, z);
+          uv.setXY(i, clamp((mf.x - x0) / tilesX, 0, 1), clamp(1 - (mf.y - y0) / tilesY, 0, 1));
+        }
+      }
+      uv.needsUpdate = true;
+    }
+
+    function paintOfflineReliefTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d'), img = ctx.createImageData(512, 512), d = img.data;
+      for (let py = 0; py < 512; py++) {
+        const z = -HALF_KM + (py / 511) * SIZE_KM;
+        for (let px = 0; px < 512; px++) {
+          const x = -HALF_KM + (px / 511) * SIZE_KM;
+          const e = sampleElevXZ(x, z), eE = sampleElevXZ(x + 0.25, z), eS = sampleElevXZ(x, z + 0.25);
+          const shade = clamp(0.72 + (e - eE) * 0.0045 + (e - eS) * 0.003, 0.35, 1.25);
+          let r = 82, g = 98, b = 68;
+          if (e >= 4650) { r = 224; g = 219; b = 210; }
+          else if (e >= 3850) { r = 118; g = 108; b = 98; }
+          else if (e >= 3100) { r = 112; g = 94; b = 72; }
+          else if (e >= 2300) { r = 98; g = 104; b = 70; }
+          const o = (py * 512 + px) * 4;
+          d[o] = clamp(r * shade, 0, 255); d[o + 1] = clamp(g * shade, 0, 255); d[o + 2] = clamp(b * shade, 0, 255); d[o + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      if (baseTexture) baseTexture.dispose();
+      baseTexture = new THREE.CanvasTexture(c);
+      baseMat.map = baseTexture; baseMat.needsUpdate = true;
+      currentMercMeta = null; applyMercatorUVs();
+    }
+
+    function initPlumeParticles() {
+      const count = 460, pos = new Float32Array(count * 3);
+      plumeVelData = [];
+      for (let i = 0; i < count; i++) {
+        plumeVelData.push({ t: Math.random(), latOff: (Math.random() - 0.5) * 2, vertOff: (Math.random() - 0.5) * 2 });
+        pos[i * 3] = 0; pos[i * 3 + 1] = elevToY(ELEV_CRATER); pos[i * 3 + 2] = 0;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        map: makeSoftCircleTexture(),
+        color: 0xf4e4d6, size: 1.85, transparent: true, opacity: 0.42,
+        depthWrite: false, blending: THREE.NormalBlending
+      });
+      plumeParticles = new THREE.Points(geo, mat);
+      plumeGroup.add(plumeParticles);
+    }
+
+    function updatePlume3D() {
+      if (plumeGroup) plumeGroup.visible = state.showPlume3D;
+    }
+
+    function stepPlumeParticles(dt) {
+      if (!plumeParticles || !state.showPlume3D) return;
+      const arr = plumeParticles.geometry.attributes.position.array;
+      const rad = state.windDirDeg * Math.PI / 180;
+      const ux = Math.sin(rad), uz = -Math.cos(rad);
+      const len = Math.min(26, 6 + state.windSpdKmh * 0.22 + state.H_km * 1.4);
+      const baseElevY = elevToY(ELEV_CRATER);
+      const topY = elevToY(ELEV_CRATER + state.H_km * 1000);
+      const isNight = state.hour >= 20 || state.hour <= 6;
+      const speed = 0.08 + state.windSpdKmh * 0.0022;
+
+      for (let i = 0; i < plumeVelData.length; i++) {
+        const p = plumeVelData[i];
+        p.t = (p.t + dt * speed) % 1.0;
+        const f = p.t;
+        const spread = 0.4 + f * (2.5 + state.H_km * 0.35);
+        const slump = isNight ? f * f * 1.15 : f * f * 0.25;
+        arr[i * 3] = -uz * p.latOff * spread + ux * f * len;
+        arr[i * 3 + 1] = baseElevY + (topY - baseElevY) * Math.pow(f, 0.5) + p.vertOff * spread * 0.28 - slump;
+        arr[i * 3 + 2] = ux * p.latOff * spread + uz * f * len;
+      }
+      plumeParticles.geometry.attributes.position.needsUpdate = true;
+    }
+
+    function updateExclusionRing3D() {
+      if (!hasThree) return;
+      if (exclRingObj) { scene.remove(exclRingObj); exclRingObj.geometry.dispose(); exclRingObj = null; }
+      if (!state.showExcl) return;
+      const pts = [];
+      for (let i = 0; i <= 128; i++) {
+        const a = (i / 128) * Math.PI * 2;
+        const x = Math.cos(a) * state.exclKm, z = Math.sin(a) * state.exclKm;
+        pts.push(new THREE.Vector3(x, elevToY(sampleElevXZ(x, z)) + 0.24, z));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      exclRingObj = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xef4444, linewidth: 2 }));
+      exclRingObj.renderOrder = 7;
+      scene.add(exclRingObj);
+    }
+
+    function updateRouteMeshes3D() {
+      if (!hasThree) return;
+      if (safeLineObj) { scene.remove(safeLineObj); safeLineObj.geometry.dispose(); safeLineObj = null; }
+      if (fastLineObj) { scene.remove(fastLineObj); fastLineObj.geometry.dispose(); fastLineObj = null; }
+      if (!state.showRoutes) return;
+      if (routeFast && routeFast.path.length > 1) {
+        const pts = routeFast.path.map(p => new THREE.Vector3(p.x, elevToY(p.elev) + 0.14, p.z));
+        const g = new THREE.BufferGeometry().setFromPoints(pts);
+        fastLineObj = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xf8fafc, dashSize: 0.5, gapSize: 0.35, opacity: 0.65, transparent: true }));
+        fastLineObj.computeLineDistances(); scene.add(fastLineObj);
+      }
+      if (routeSafe && routeSafe.path.length > 1) {
+        const pts = routeSafe.path.map(p => new THREE.Vector3(p.x, elevToY(p.elev) + 0.24, p.z));
+        const curve = new THREE.CatmullRomCurve3(pts);
+        safeLineObj = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(240, pts.length * 2), 0.15, 6, false), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
+        safeLineObj.renderOrder = 5; scene.add(safeLineObj);
+      }
+    }
+
+    function updateGpxMesh3D() {
+      if (!hasThree) return;
+      if (gpxLineObj) { scene.remove(gpxLineObj); gpxLineObj.geometry.dispose(); gpxLineObj = null; }
+      if (!state.showGpx || !importedTrack || importedTrack.points.length < 2) return;
+      const pts = [];
+      for (const p of importedTrack.points) {
+        const xz = latLonToXZ(p.lat, p.lon);
+        if (Math.abs(xz.x) > HALF_KM || Math.abs(xz.z) > HALF_KM) continue;
+        pts.push(new THREE.Vector3(xz.x, elevToY(sampleElevXZ(xz.x, xz.z)) + 0.30, xz.z));
+      }
+      if (pts.length < 2) return;
+      gpxLineObj = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.min(260, pts.length * 2), 0.13, 6, false), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      gpxLineObj.renderOrder = 6; scene.add(gpxLineObj);
+    }
+
+    function updateMarkers3D() {
+      if (!hasThree) return;
+      const o = latLonToXZ(state.origin.lat, state.origin.lon);
+      const d = latLonToXZ(state.dest.lat, state.dest.lon);
+      originMarker.position.set(o.x, elevToY(sampleElevXZ(o.x, o.z)) + 0.45, o.z);
+      destMarker.position.set(d.x, elevToY(sampleElevXZ(d.x, d.z)) + 0.45, d.z);
+    }
+
+    function updateBlockMeshes3D() {
+      document.getElementById('blockCount').textContent = state.blocks.length;
+      if (!hasThree || !blockGroup) return;
+      while (blockGroup.children.length) { const c = blockGroup.children.pop(); c.geometry?.dispose(); c.material?.dispose(); }
+      for (const blk of state.blocks) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(blk.r, blk.r, 0.5, 24), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.48 }));
+        m.position.set(blk.x, elevToY(sampleElevXZ(blk.x, blk.z)) + 0.25, blk.z);
+        blockGroup.add(m);
+      }
+    }
+
+    function handleTerrainTap(cx, cy) {
+      if (!hasThree || !terrainMesh) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((cx - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((cy - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObject(terrainMesh);
+      if (!hits.length) return;
+      const pt = hits[0].point, ll = xzToLatLon(pt.x, pt.z);
+      if (activeTool === 'origin') state.origin = { lat: ll.lat, lon: ll.lon, label: 'Mapa' };
+      else if (activeTool === 'dest') state.dest = { lat: ll.lat, lon: ll.lon, label: 'Mapa' };
+      else if (activeTool === 'block') state.blocks.push({ x: pt.x, z: pt.z, r: 1.4 });
+      else if (activeTool === 'unblock') state.blocks = state.blocks.filter(b => Math.hypot(b.x - pt.x, b.z - pt.z) > 2.4);
+      saveState(); updateMarkers3D(); updateBlockMeshes3D(); renderHazardOverlayCanvas(); updateAllRoutes(); syncRouteDropdowns();
+    }
+
+    const labelLayer = document.getElementById('labelLayer');
+    const labelEls = WAYPOINTS.map(wp => {
+      const div = document.createElement('div'); div.textContent = wp.name;
+      div.style.cssText = 'position:absolute;transform:translate(-50%,-120%);font-size:10px;font-weight:600;color:#efe9df;text-shadow:0 1px 4px #000;background:rgba(15,19,17,0.65);padding:1px 5px;border-radius:4px;white-space:nowrap;border:1px solid rgba(255,255,255,0.14);';
+      labelLayer.appendChild(div); return { wp, div };
+    });
+
+    function updateLabels3D() {
+      const show = hasThree && state.showLabels && !state.survival2D;
+      labelLayer.style.display = show ? 'block' : 'none';
+      if (!show) return;
+      const w = window.innerWidth, h = window.innerHeight;
+      for (const { wp, div } of labelEls) {
+        const xz = latLonToXZ(wp.lat, wp.lon);
+        const v = new THREE.Vector3(xz.x, elevToY(sampleElevXZ(xz.x, xz.z)) + 0.55, xz.z).project(camera);
+        if (v.z > 1 || v.x < -1.05 || v.x > 1.05 || v.y < -1.05 || v.y > 1.05) div.style.display = 'none';
+        else { div.style.display = 'block'; div.style.left = ((v.x * 0.5 + 0.5) * w) + 'px'; div.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px'; }
+      }
+    }
+
+    let lastClock = performance.now();
+    function animate(now = performance.now()) {
+      requestAnimationFrame(animate);
+      if (state.survival2D) return;
+      const dt = Math.min(0.05, (now - lastClock) / 1000); lastClock = now;
+      controls.update();
+      stepPlumeParticles(dt);
+      renderer.render(scene, camera);
+      updateLabels3D();
+    }
+
+    function draw2DFallback() {
+      if (hasThree && !state.survival2D) return;
+      const c = document.getElementById('fallback2d');
+      c.width = window.innerWidth; c.height = window.innerHeight;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#090d0b'; ctx.fillRect(0, 0, c.width, c.height);
+      const S = Math.min(c.width, c.height) * 0.88;
+      const ox = (c.width - S) / 2, oy = (c.height - S) / 2;
+      ctx.drawImage(hazardCanvas, ox, oy, S, S);
+      ctx.strokeStyle = 'rgba(216,207,194,0.35)'; ctx.strokeRect(ox, oy, S, S);
+      if (routeSafe) {
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3; ctx.beginPath();
+        routeSafe.path.forEach((p, i) => {
+          const px = ox + ((p.x + HALF_KM) / SIZE_KM) * S, py = oy + ((p.z + HALF_KM) / SIZE_KM) * S;
+          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        });
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#10b981'; ctx.font = 'bold 12px monospace';
+      ctx.fillText(`MODO SUPERVIVENCIA 2D (AHORRO BATERÍA) · GAS: ${state.activeGas} · ${String(state.hour).padStart(2,'0')}:00`, 14, c.height - 16);
+    }
+
+    /* ================================================================
+       TILES REALES, OPEN-METEO 4 CAPAS, REPORTES
+    ================================================================ */
+    function tileUrl(p, z, x, y) {
+      if (p === 'esri') return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+      if (p === 'google_sat') return `https://mt1.google.com/vt/lyrs=s&x=${x}&y=${y}&z=${z}`;
+      if (p === 'otm') return `https://tile.opentopomap.org/${z}/${x}/${y}.png`;
+      return '';
+    }
+    function loadImageCORS(url) {
+      return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    }
+    async function loadRealTerrainAndTiles() {
+      const z = parseInt(state.tileZoom, 10) || 11;
+      const p0 = latLonToMercFrac(BOUNDS.latN, BOUNDS.lonW, z), p1 = latLonToMercFrac(BOUNDS.latS, BOUNDS.lonE, z);
+      const x0 = Math.floor(p0.x), x1 = Math.floor(p1.x), y0 = Math.floor(p0.y), y1 = Math.floor(p1.y);
+      const tx = x1 - x0 + 1, ty = y1 - y0 + 1, prog = document.getElementById('tileProgress');
+      prog.textContent = `Descargando ${tx * ty} tiles Terrarium (z=${z})...`;
+
+      if (!usingRealDEM || currentMercMeta?.z !== z) {
+        const dc = document.createElement('canvas'); dc.width = tx * 256; dc.height = ty * 256;
+        const dCtx = dc.getContext('2d', { willReadFrequently: true }); let ok = 0;
+        const jobs = []; for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) jobs.push({ xx, yy });
+        await Promise.all(jobs.map(async ({ xx, yy }) => {
+          try { const img = await loadImageCORS(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${xx}/${yy}.png`); dCtx.drawImage(img, (xx - x0) * 256, (yy - y0) * 256); ok++; } catch (_) {}
+        }));
+        if (ok >= 2) {
+          const dd = dCtx.getImageData(0, 0, dc.width, dc.height).data;
+          for (let iz = 0; iz < NG; iz++) {
+            for (let ix = 0; ix < NG; ix++) {
+              const ll = xzToLatLon(gridX(ix), gridZ(iz));
+              const mf = latLonToMercFrac(ll.lat, ll.lon, z);
+              const px = clamp(Math.round((mf.x - x0) * 256), 0, dc.width - 1), py = clamp(Math.round((mf.y - y0) * 256), 0, dc.height - 1);
+              const o = (py * dc.width + px) * 4;
+              if (dd[o + 3] > 0) elevGrid[idxG(ix, iz)] = clamp((dd[o] * 256 + dd[o + 1] + dd[o + 2] / 256) - 32768, 1200, 5600);
+            }
+          }
+          usingRealDEM = true; computeHydrologyD8(); recomputeHazards();
+          if (hasThree) { syncGeometryElevations(); updateMarkers3D(); updateGpxMesh3D(); updateBlockMeshes3D(); }
+        }
+      }
+      if (state.basemap === 'relief') { paintOfflineReliefTexture(); prog.textContent = 'Relieve offline activo.'; return; }
+      const sc = document.createElement('canvas'); sc.width = tx * 256; sc.height = ty * 256;
+      const sCtx = sc.getContext('2d'); let okS = 0;
+      const jobs2 = []; for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) jobs2.push({ xx, yy });
+      await Promise.all(jobs2.map(async ({ xx, yy }) => {
+        try { const img = await loadImageCORS(tileUrl(state.basemap, z, xx, yy)); sCtx.drawImage(img, (xx - x0) * 256, (yy - y0) * 256); okS++; } catch (_) {}
+      }));
+      if (okS >= 2 && hasThree) {
+        currentMercMeta = { z, x0, y0, tilesX: tx, tilesY: ty };
+        if (baseTexture) baseTexture.dispose();
+        baseTexture = new THREE.CanvasTexture(sc); baseMat.map = baseTexture; baseMat.needsUpdate = true; applyMercatorUVs();
+        prog.textContent = `Listo: ${okS}/${tx * ty} tiles ${state.basemap.toUpperCase()} + DEM D8.`;
+      } else { paintOfflineReliefTexture(); prog.textContent = 'Usando relieve offline.'; }
+    }
+
+    async function fetchLiveOpenMeteo() {
+      toast('Consultando viento 4 capas (Open-Meteo)...');
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT0}&longitude=${LON0}&current=precipitation,wind_speed_10m,wind_direction_10m&hourly=wind_speed_700hPa,wind_direction_700hPa,wind_speed_600hPa,wind_direction_600hPa,wind_speed_500hPa,wind_direction_500hPa&timezone=America%2FMexico_City&forecast_days=1`;
+        const res = await fetch(url); const data = await res.json();
+        const nowStr = new Date().toISOString().slice(0, 13);
+        let idx = (data.hourly?.time || []).findIndex(t => t.startsWith(nowStr));
+        if (idx < 0) idx = new Date().getHours();
+        const ws = data.hourly?.wind_speed_500hPa?.[idx] ?? data.current?.wind_speed_10m;
+        const wd = data.hourly?.wind_direction_500hPa?.[idx] ?? data.current?.wind_direction_10m;
+        if (Number.isFinite(ws) && Number.isFinite(wd)) {
+          state.windSpdKmh = Math.round(ws);
+          state.windDirDeg = Math.round((wd + 180) % 360);
+          state.wind10mKmh = Math.round(data.current?.wind_speed_10m ?? 8);
+          state.rainMmh = Math.round((data.current?.precipitation ?? 0) * 10) / 10;
+          state.windSource = 'Open-Meteo 4 capas';
+          document.getElementById('meteoStatus').textContent = `500 hPa: ${state.windSpdKmh} km/h ${degToCompass(state.windDirDeg)} · 10 m: ${state.wind10mKmh} km/h`;
+          syncControlsFromState(); saveState(); recomputeHazards();
+        }
+      } catch (_) { toast('Sin conexión a Open-Meteo (modo offline).'); }
+    }
+
+    let allReports = [];
+    async function loadDailyReports() {
+      let base = [];
+      try {
+        const res = await fetch('./data/reportes.json?ts=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) { const j = await res.json(); if (Array.isArray(j.reportes)) base = j.reportes; }
+      } catch (_) {}
+      const manual = JSON.parse(localStorage.getItem(MANUAL_REPORTS_KEY) || '[]');
+      const map = new Map(); base.forEach(r => map.set(r.fecha, r)); manual.forEach(r => map.set(r.fecha, r));
+      allReports = Array.from(map.values()).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+      if (!allReports.length) allReports = [{ fecha: new Date().toISOString().slice(0,10), H_km: 1.5, SO2_td: 3200, exhalaciones: 45, tremor_min: 180, alerta: 'Amarillo Fase 2', calidad: 'local' }];
+      const sel = document.getElementById('selReportDate'); sel.innerHTML = '';
+      allReports.forEach((r, i) => sel.add(new Option(`${r.fecha} · ${r.alerta} · H=${r.H_km} km`, i)));
+      renderSelectedReport(0);
+    }
+    function renderSelectedReport(idx) {
+      const r = allReports[idx]; if (!r) return;
+      document.getElementById('repH').textContent = (r.H_km ?? '—') + ' km';
+      document.getElementById('repSO2').textContent = (r.SO2_td ?? '—') + ' t/d';
+      document.getElementById('repExh').textContent = r.exhalaciones ?? '—';
+      document.getElementById('repTremor').textContent = (r.tremor_min ?? '—') + ' min';
+      document.getElementById('repCalidad').textContent = r.calidad ?? 'local';
+    }
+
+    /* ================================================================
+       GPX/KML, CAJA NEGRA, FICHA MÉDICA Y MENSAJE DE EMERGENCIA SOS
+    ================================================================ */
+    let importedTrack = null;
+    let watchGpsId = null;
+    let lastGps = null;
+    let blackbox = JSON.parse(localStorage.getItem(BB_KEY) || '[]');
+
+    function loadSavedGpx() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(GPX_KEY) || 'null');
+        if (raw?.points?.length > 1) { importedTrack = raw; updateGpxUI(); }
+      } catch (_) {}
+    }
+    function parseGpxOrKml(text, filename) {
+      const xml = new DOMParser().parseFromString(text, 'application/xml');
+      let pts = [];
+      if (filename.toLowerCase().endsWith('.gpx') || xml.documentElement.localName === 'gpx') {
+        pts = Array.from(xml.querySelectorAll('trkpt, rtept, wpt')).map(n => ({
+          lat: parseFloat(n.getAttribute('lat')), lon: parseFloat(n.getAttribute('lon'))
+        })).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+      } else {
+        Array.from(xml.querySelectorAll('coordinates')).forEach(el => {
+          el.textContent.trim().split(/\s+/).forEach(tk => {
+            const p = tk.split(',').map(Number);
+            if (p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push({ lon: p[0], lat: p[1] });
+          });
+        });
+      }
+      if (pts.length < 2) throw new Error('Sin coordenadas válidas');
+      return { name: filename, points: pts.slice(0, 1200) };
+    }
+    function updateGpxUI() {
+      const info = document.getElementById('gpxInfo'), acts = document.getElementById('gpxActions');
+      if (!importedTrack?.points?.length) { info.textContent = 'Ninguna ruta cargada.'; acts.classList.add('hidden'); updateGpxMesh3D(); return; }
+      info.innerHTML = `<strong style="color:#fef08a;">${importedTrack.name}</strong> · ${importedTrack.points.length} pts`;
+      acts.classList.remove('hidden'); updateGpxMesh3D();
+    }
+    function downloadText(name, content, mime) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    function updateSosMessage() {
+      const lat = lastGps ? lastGps.lat : state.origin.lat;
+      const lon = lastGps ? lastGps.lon : state.origin.lon;
+      const elev = Math.round(sampleElevXZ(latLonToXZ(lat, lon).x, latLonToXZ(lat, lon).z));
+      const med = JSON.parse(localStorage.getItem(MED_KEY) || '{}');
+      const msg = `SOS POPOCATÉPETL (${new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })})\n` +
+        `Coords: ${lat.toFixed(5)}, ${lon.toFixed(5)} (${elev} m)\n` +
+        `Maps: https://maps.google.com/?q=${lat.toFixed(5)},${lon.toFixed(5)}\n` +
+        `Semáforo: ${state.alerta} | Gas: ${state.activeGas} | Viento: ${state.windSpdKmh} km/h ${degToCompass(state.windDirDeg)}\n` +
+        (med.name ? `Paciente: ${med.name} (${med.blood || 'N/D'}) | Alergias: ${med.allergies || 'Ninguna'}\nContacto: ${med.contact || 'N/D'}` : 'Ficha médica: sin llenar.');
+      document.getElementById('sosPreview').textContent = msg;
+      return msg;
+    }
+
+    function renderBlackbox() {
+      document.getElementById('bbCount').textContent = `${blackbox.length} pts`;
+      document.getElementById('bbLogList').textContent = blackbox.length
+        ? blackbox.slice(-8).map(p => `${p.t} | ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`).join('\n')
+        : 'Sin puntos registrados todavía.';
+    }
+
+    function loadMedForm() {
+      const m = JSON.parse(localStorage.getItem(MED_KEY) || '{}');
+      if (m.name) document.getElementById('medName').value = m.name;
+      if (m.blood) document.getElementById('medBlood').value = m.blood;
+      if (m.contact) document.getElementById('medContact').value = m.contact;
+      if (m.allergies) document.getElementById('medAllergies').value = m.allergies;
+      if (m.notes) document.getElementById('medNotes').value = m.notes;
+    }
+
+    /* ================================================================
+       UI WIRING, BRÚJULA REAL Y CICLO PLAY
+    ================================================================ */
+    let playTimer = null;
+
+    function populateRouteDropdowns() {
+      const sO = document.getElementById('selOrigin'), sD = document.getElementById('selDest');
+      sO.innerHTML = ''; sD.innerHTML = '';
+      WAYPOINTS.filter(w => w.id !== 'crater').forEach(w => { sO.add(new Option(w.name, w.id)); sD.add(new Option(w.name, w.id)); });
+      sO.add(new Option('📍 Coordenada personalizada', 'custom')); sD.add(new Option('📍 Coordenada personalizada', 'custom'));
+      syncRouteDropdowns();
+    }
+    function syncRouteDropdowns() {
+      const findId = (pt) => (WAYPOINTS.find(w => Math.abs(w.lat - pt.lat) < 0.002 && Math.abs(w.lon - pt.lon) < 0.002)?.id || 'custom');
+      document.getElementById('selOrigin').value = findId(state.origin);
+      document.getElementById('selDest').value = findId(state.dest);
+    }
+    function applyModeClass() {
+      document.body.classList.toggle('mode-mobile', state.mode === 'mobile');
+      document.body.classList.toggle('mode-desktop', state.mode !== 'mobile');
+      document.body.classList.toggle('mode-survival', !!state.survival2D);
+      document.getElementById('btnModeSwitch').textContent = state.mode === 'mobile' ? '📱 Móvil' : '💻 PC';
+      document.getElementById('btnSurvival2D').classList.toggle('active', !!state.survival2D);
+      if (state.mode === 'mobile') document.body.classList.add('panel-collapsed');
+      else document.body.classList.remove('panel-collapsed');
+      applyCameraFraming();
+      draw2DFallback();
+    }
+    function syncControlsFromState() {
+      const b = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+      b('rngHour', state.hour); b('rngHourQuick', state.hour);
+      b('rngH', state.H_km); document.getElementById('lblH').textContent = state.H_km.toFixed(1) + ' km';
+      b('rngSO2', state.SO2_td); document.getElementById('lblSO2').textContent = Math.round(state.SO2_td) + ' t/d';
+      b('rngWindSpd', state.windSpdKmh); document.getElementById('lblWindSpd').textContent = Math.round(state.windSpdKmh) + ' km/h';
+      b('rngWindDir', state.windDirDeg); document.getElementById('lblWindDir').textContent = `${Math.round(state.windDirDeg)}° (${degToCompass(state.windDirDeg)})`;
+      b('rngWind10m', state.wind10mKmh); document.getElementById('lblWind10m').textContent = Math.round(state.wind10mKmh) + ' km/h';
+      b('rngRain', state.rainMmh); document.getElementById('lblRain').textContent = state.rainMmh.toFixed(1) + ' mm/h';
+      b('rngThrAsh', state.thrAsh); document.getElementById('lblThrAsh').textContent = Math.round(state.thrAsh) + ' g/m²';
+      b('rngThrSO2', state.thrSO2); document.getElementById('lblThrSO2').textContent = state.thrSO2.toFixed(1) + ' ppm';
+      b('rngThrCO2', state.thrCO2); document.getElementById('lblThrCO2').textContent = state.thrCO2 + ' ppm';
+      b('rngThrLahar', state.thrLahar); document.getElementById('lblThrLahar').textContent = state.thrLahar.toFixed(2);
+      b('rngExcl', state.exclKm); document.getElementById('lblExcl').textContent = state.exclKm.toFixed(1) + ' km';
+      b('rngExag', state.exag); document.getElementById('lblExag').textContent = state.exag.toFixed(1) + '×';
+      document.getElementById('chkHardBlock').checked = state.hardBlock;
+      document.getElementById('manDate').value = new Date().toISOString().slice(0, 10);
+    }
+
+    function wireUI() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active'); document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+          if (state.mode === 'mobile') document.body.classList.remove('panel-collapsed');
+        });
+      });
+      document.getElementById('btnTogglePanel').addEventListener('click', () => document.body.classList.toggle('panel-collapsed'));
+      document.getElementById('sheetHandle').addEventListener('click', () => {
+        const col = document.body.classList.toggle('panel-collapsed');
+        document.getElementById('sheetHandleLabel').textContent = col ? 'Toca para abrir controles y rutas' : 'Toca para contraer';
+      });
+      document.getElementById('btnModeSwitch').addEventListener('click', () => { state.mode = state.mode === 'mobile' ? 'desktop' : 'mobile'; saveState(); applyModeClass(); });
+      document.getElementById('btnSurvival2D').addEventListener('click', () => { state.survival2D = !state.survival2D; saveState(); applyModeClass(); toast(state.survival2D ? 'Modo supervivencia 2D activado.' : 'Vista 3D restaurada.'); });
+
+      // Brújula real con giroscopio (iOS/Android)
+      document.getElementById('compassHud').addEventListener('click', async () => {
+        try {
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res !== 'granted') return toast('Permiso de brújula denegado.');
+          }
+          window.addEventListener('deviceorientation', (e) => {
+            const heading = e.webkitCompassHeading ?? (e.alpha !== null ? (360 - e.alpha) % 360 : null);
+            if (heading !== null) {
+              document.getElementById('compassRoseGroup').setAttribute('transform', `rotate(${-heading} 30 30)`);
+              document.getElementById('compassDegLbl').textContent = `${degToCompass(heading)} ${Math.round(heading)}°`;
+            }
+          });
+          toast('Brújula en vivo activada.');
+        } catch (_) { toast('Giroscopio no disponible en este dispositivo.'); }
+      });
+
+      // Escenarios
+      const setScen = (s, H, so2) => {
+        state.scenario = s; state.H_km = H; state.SO2_td = so2;
+        ['btnScenLow','btnScenMed','btnScenHigh'].forEach(id => document.getElementById(id).classList.remove('seg-active'));
+        document.getElementById(s === 'low' ? 'btnScenLow' : s === 'med' ? 'btnScenMed' : 'btnScenHigh').classList.add('seg-active');
+        document.getElementById('scenarioTag').textContent = s === 'low' ? 'Bajo' : s === 'med' ? 'Medio' : 'Alto';
+        syncControlsFromState(); saveState(); recomputeHazards();
+      };
+      document.getElementById('btnScenLow').addEventListener('click', () => setScen('low', 0.35, 1800));
+      document.getElementById('btnScenMed').addEventListener('click', () => setScen('med', 1.5, 3500));
+      document.getElementById('btnScenHigh').addEventListener('click', () => setScen('high', 5.5, 9500));
+
+      // Selector de gas
+      document.querySelectorAll('[data-gas]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeGas = btn.dataset.gas;
+          document.querySelectorAll('[data-gas]').forEach(b => b.classList.remove('seg-active'));
+          btn.classList.add('seg-active');
+          saveState(); recomputeHazards();
+        });
+      });
+
+      // Hora solar + Play
+      const setHour = (h) => { state.hour = parseInt(h, 10); syncControlsFromState(); saveState(); recomputeHazards(); };
+      document.getElementById('rngHour').addEventListener('input', (e) => setHour(e.target.value));
+      document.getElementById('rngHourQuick').addEventListener('input', (e) => setHour(e.target.value));
+      document.getElementById('btnPlayHour').addEventListener('click', () => {
+        const b = document.getElementById('btnPlayHour');
+        if (playTimer) { clearInterval(playTimer); playTimer = null; b.textContent = '▶'; return; }
+        b.textContent = '⏸';
+        playTimer = setInterval(() => setHour((state.hour + 1) % 24), 650);
+      });
+
+      // Quick tools
+      document.querySelectorAll('.fab-btn[data-tool]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTool = btn.dataset.tool;
+          document.querySelectorAll('.fab-btn[data-tool]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (controls) controls.enabled = (activeTool === 'orbit');
+        });
+      });
+      document.getElementById('btnResetCam').addEventListener('click', applyCameraFraming);
+
+      // Sliders físicos
+      ['rngH:H_km','rngSO2:SO2_td','rngWindSpd:windSpdKmh','rngWindDir:windDirDeg','rngWind10m:wind10mKmh','rngRain:rainMmh','rngThrAsh:thrAsh','rngThrSO2:thrSO2','rngThrCO2:thrCO2','rngThrLahar:thrLahar','rngExcl:exclKm'].forEach(pair => {
+        const [id, key] = pair.split(':');
+        document.getElementById(id).addEventListener('input', (e) => {
+          state[key] = parseFloat(e.target.value);
+          syncControlsFromState(); saveState(); recomputeHazards();
+        });
+      });
+
+      // Modos de ruta A*
+      const setRtMode = (m) => {
+        state.routeMode = m;
+        ['btnModeAsc','btnModeDesc','btnModeEscape'].forEach(id => document.getElementById(id).classList.remove('seg-active'));
+        document.getElementById(m === 'asc' ? 'btnModeAsc' : m === 'desc' ? 'btnModeDesc' : 'btnModeEscape').classList.add('seg-active');
+        if (m === 'escape') state.origin = { lat: LAT0, lon: LON0, label: 'Cráter Popocatépetl' };
+        saveState(); syncRouteDropdowns(); updateMarkers3D(); updateAllRoutes();
+      };
+      document.getElementById('btnModeAsc').addEventListener('click', () => setRtMode('asc'));
+      document.getElementById('btnModeDesc').addEventListener('click', () => setRtMode('desc'));
+      document.getElementById('btnModeEscape').addEventListener('click', () => setRtMode('escape'));
+      document.getElementById('chkHardBlock').addEventListener('change', (e) => { state.hardBlock = e.target.checked; saveState(); updateAllRoutes(); });
+
+      document.getElementById('selOrigin').addEventListener('change', (e) => { const w = WAYPOINTS.find(x => x.id === e.target.value); if (w) { state.origin = { lat: w.lat, lon: w.lon, label: w.name }; saveState(); updateMarkers3D(); updateAllRoutes(); } });
+      document.getElementById('selDest').addEventListener('change', (e) => { const w = WAYPOINTS.find(x => x.id === e.target.value); if (w) { state.dest = { lat: w.lat, lon: w.lon, label: w.name }; saveState(); updateMarkers3D(); updateAllRoutes(); } });
+      document.getElementById('btnSwapRoute').addEventListener('click', () => { [state.origin, state.dest] = [state.dest, state.origin]; saveState(); syncRouteDropdowns(); updateMarkers3D(); updateAllRoutes(); });
+      document.getElementById('btnRecalcRoute').addEventListener('click', () => { updateAllRoutes(); toast('Ruta recalculada.'); });
+      document.getElementById('btnClearBlocks').addEventListener('click', () => { state.blocks = []; saveState(); updateBlockMeshes3D(); renderHazardOverlayCanvas(); updateAllRoutes(); });
+
+      document.getElementById('btnExportGPX').addEventListener('click', () => {
+        if (!routeSafe) return toast('Sin ruta para exportar.');
+        const pts = routeSafe.path.map(p => `<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><ele>${p.elev.toFixed(1)}</ele></trkpt>`).join('');
+        downloadText('popo_ruta_v5.gpx', `<?xml version="1.0"?><gpx version="1.1"><trk><trkseg>${pts}</trkseg></trk></gpx>`, 'application/gpx+xml');
+      });
+      document.getElementById('btnExportKML').addEventListener('click', () => {
+        if (!routeSafe) return toast('Sin ruta para exportar.');
+        const c = routeSafe.path.map(p => `${p.lon.toFixed(6)},${p.lat.toFixed(6)},${p.elev.toFixed(1)}`).join(' ');
+        downloadText('popo_ruta_v5.kml', `<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><LineString><coordinates>${c}</coordinates></LineString></Placemark></Document></kml>`, 'application/vnd.google-earth.kml+xml');
+      });
+
+      // Reportes y clima
+      document.getElementById('selReportDate').addEventListener('change', (e) => renderSelectedReport(parseInt(e.target.value, 10)));
+      document.getElementById('btnApplyReport').addEventListener('click', () => {
+        const r = allReports[parseInt(document.getElementById('selReportDate').value, 10) || 0];
+        if (r) { state.H_km = Number(r.H_km) || state.H_km; state.SO2_td = Number(r.SO2_td) || state.SO2_td; state.alerta = r.alerta || state.alerta; syncControlsFromState(); saveState(); recomputeHazards(); toast('Reporte aplicado.'); }
+      });
+      document.getElementById('btnFetchMeteo').addEventListener('click', fetchLiveOpenMeteo);
+      document.getElementById('btnSaveManualReport').addEventListener('click', () => {
+        const fecha = document.getElementById('manDate').value || new Date().toISOString().slice(0,10);
+        const list = JSON.parse(localStorage.getItem(MANUAL_REPORTS_KEY) || '[]').filter(r => r.fecha !== fecha);
+        list.push({ fecha, H_km: parseFloat(document.getElementById('manH').value)||1.5, SO2_td: parseFloat(document.getElementById('manSO2').value)||3200, alerta: document.getElementById('manAlerta').value, calidad: 'manual' });
+        localStorage.setItem(MANUAL_REPORTS_KEY, JSON.stringify(list)); loadDailyReports(); toast('Guardado local.');
+      });
+
+      // GPX dropzone
+      const dz = document.getElementById('gpxDropzone'), fi = document.getElementById('gpxFileInput');
+      dz.addEventListener('click', () => fi.click());
+      fi.addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { try { importedTrack = parseGpxOrKml(String(r.result), f.name); localStorage.setItem(GPX_KEY, JSON.stringify(importedTrack)); updateGpxUI(); toast('GPX cargado.'); } catch (err) { toast(err.message); } }; r.readAsText(f);
+      });
+      document.getElementById('btnSnapGpx').addEventListener('click', () => {
+        if (!importedTrack) return;
+        const p0 = importedTrack.points[0], pN = importedTrack.points[importedTrack.points.length - 1];
+        state.origin = { lat: p0.lat, lon: p0.lon, label: 'Inicio GPX' }; state.dest = { lat: pN.lat, lon: pN.lon, label: 'Fin GPX' };
+        saveState(); syncRouteDropdowns(); updateMarkers3D(); updateAllRoutes();
+      });
+      document.getElementById('btnClearGpx').addEventListener('click', () => { importedTrack = null; localStorage.removeItem(GPX_KEY); updateGpxUI(); });
+
+      // Mapa y capas
+      document.getElementById('selBasemap').addEventListener('change', (e) => { state.basemap = e.target.value; saveState(); loadRealTerrainAndTiles(); });
+      document.getElementById('selZoom').addEventListener('change', (e) => { state.tileZoom = parseInt(e.target.value, 10); saveState(); loadRealTerrainAndTiles(); });
+      document.getElementById('rngExag').addEventListener('input', (e) => { state.exag = parseFloat(e.target.value); document.getElementById('lblExag').textContent = state.exag.toFixed(1) + '×'; saveState(); if (hasThree) { syncGeometryElevations(); updateMarkers3D(); updateExclusionRing3D(); updateRouteMeshes3D(); updateGpxMesh3D(); updateBlockMeshes3D(); } });
+      document.getElementById('btnReloadTiles').addEventListener('click', loadRealTerrainAndTiles);
+      [['chkAsh','showAsh',renderHazardOverlayCanvas],['chkSO2','showSO2',renderHazardOverlayCanvas],['chkLahar','showLahar',renderHazardOverlayCanvas],['chkExcl','showExcl',updateExclusionRing3D],['chkPlume3D','showPlume3D',updatePlume3D],['chkRoutes','showRoutes',updateRouteMeshes3D],['chkGpx','showGpx',updateGpxMesh3D],['chkLabels','showLabels',updateLabels3D]].forEach(([id, k, fn]) => {
+        document.getElementById(id).addEventListener('change', (e) => { state[k] = e.target.checked; saveState(); fn(); });
+      });
+
+      // GPS continuo + SOS + Ficha médica + Caja negra
+      const startWatch = () => {
+        if (!navigator.geolocation) return toast('Geolocalización no disponible.');
+        if (watchGpsId !== null) navigator.geolocation.clearWatch(watchGpsId);
+        watchGpsId = navigator.geolocation.watchPosition((pos) => {
+          lastGps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          document.getElementById('gpsLiveBadge').textContent = 'GPS en vivo';
+          blackbox.push({ t: new Date().toLocaleTimeString('es-MX'), lat: lastGps.lat, lon: lastGps.lon });
+          if (blackbox.length > 500) blackbox.shift();
+          localStorage.setItem(BB_KEY, JSON.stringify(blackbox));
+          renderBlackbox(); updateSosMessage();
+        }, () => toast('Error obteniendo GPS.'), { enableHighAccuracy: true, maximumAge: 5000 });
+        toast('GPS continuo y Caja Negra iniciados.');
+      };
+      document.getElementById('btnUseGPS').addEventListener('click', startWatch);
+      document.getElementById('btnStartWatchGps').addEventListener('click', startWatch);
+      document.getElementById('btnStopWatchGps').addEventListener('click', () => {
+        if (watchGpsId !== null) { navigator.geolocation.clearWatch(watchGpsId); watchGpsId = null; }
+        document.getElementById('gpsLiveBadge').textContent = 'GPS detenido';
+      });
+      document.getElementById('btnCopySos').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(updateSosMessage()); toast('Mensaje SOS copiado.'); } catch (_) { toast('Copia el texto manualmente.'); }
+      });
+      document.getElementById('btnShareSos').addEventListener('click', async () => {
+        const text = updateSosMessage();
+        if (navigator.share) { try { await navigator.share({ title: 'SOS Popocatépetl', text }); } catch (_) {} }
+        else toast('Compartir no soportado; usa Copiar SOS.');
+      });
+      document.getElementById('btnSmsSos').addEventListener('click', () => {
+        window.location.href = `sms:911?body=${encodeURIComponent(updateSosMessage())}`;
+      });
+      document.getElementById('btnSaveMed').addEventListener('click', () => {
+        const med = {
+          name: document.getElementById('medName').value.trim(),
+          blood: document.getElementById('medBlood').value.trim(),
+          contact: document.getElementById('medContact').value.trim(),
+          allergies: document.getElementById('medAllergies').value.trim(),
+          notes: document.getElementById('medNotes').value.trim()
+        };
+        localStorage.setItem(MED_KEY, JSON.stringify(med));
+        updateSosMessage(); toast('Ficha médica guardada offline.');
+      });
+      document.getElementById('btnExportBB').addEventListener('click', () => {
+        if (!blackbox.length) return toast('Caja negra vacía.');
+        const pts = blackbox.map(p => `<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"></trkpt>`).join('');
+        downloadText('popo_caja_negra.gpx', `<?xml version="1.0"?><gpx version="1.1"><trk><trkseg>${pts}</trkseg></trk></gpx>`, 'application/gpx+xml');
+      });
+      document.getElementById('btnClearBB').addEventListener('click', () => { blackbox = []; localStorage.removeItem(BB_KEY); renderBlackbox(); toast('Caja negra limpia.'); });
+    }
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(r => r.update().catch(() => {})).catch(() => {}));
+    }
+
+    applyModeClass();
+    fillAnalyticDEM();
+    populateRouteDropdowns();
+    syncControlsFromState();
+    loadMedForm();
+    renderBlackbox();
+    wireUI();
+    if (hasThree) initThree();
+    loadSavedGpx();
+    recomputeHazards();
+    loadDailyReports().then(() => setTimeout(loadRealTerrainAndTiles, 250));
+  })();
+  </script>
+</body>
+</html>
